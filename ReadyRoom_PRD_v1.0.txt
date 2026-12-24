@@ -1,0 +1,869 @@
+Product Requirements Document (PRD)
+ReadyRoom
+A personal preparation assistant for life's important moments
+Document property
+Value
+Product
+ReadyRoom
+Version
+1.0
+Status
+Development-ready draft
+Product type
+Desktop application
+Initial platform
+Windows, macOS, Linux (subject to SDK support)
+Primary technology
+Presage SmartSpectra SDK
+Target release
+Presage SmartSpectra Challenge – Round Two
+Primary use case
+Interview preparation
+Secondary use cases
+Presentations and important conversations
+1. Executive Summary
+1.1 Product Overview
+ReadyRoom is a camera-powered personal preparation assistant that helps people prepare themselves before important, high-pressure moments.
+People often spend considerable time preparing what they want to say before an interview, presentation, examination or difficult conversation. However, they rarely spend time preparing themselves for the situation.
+They may feel nervous, experience changes in their breathing, or struggle to settle into a comfortable state before beginning.
+ReadyRoom addresses this gap by combining real-time physiological sensing with guided preparation exercises.
+Using the Presage SmartSpectra SDK, the application observes selected physiological signals such as:
+Pulse rate.
+Breathing rate.
+Breathing waveform.
+Heart rate variability (HRV), when a sufficient measurement window is available.
+It uses these signals to give users a better understanding of their physiological patterns and provides guided exercises to help them prepare.
+ReadyRoom does not attempt to determine whether someone is confident, anxious, nervous or emotionally ready based on biometric measurements.
+Instead, it offers a simple feedback loop:
+Measure → Prepare → Re-measure → Reflect → Get ready.
+1.2 Product Vision
+Make physiological self-awareness a practical part of preparing for important moments.
+ReadyRoom should become a tool people deliberately open before situations where they want to feel more prepared and approach the moment with greater awareness.
+1.3 Core Value Proposition
+"Prepare yourself, not just your answers."
+Unlike conventional interview preparation tools that focus primarily on questions and answers, ReadyRoom focuses on the person preparing for the experience.
+It combines:
+Personal physiological baseline measurement.
+Interactive breathing guidance.
+Real-time signal feedback.
+Before-and-after session comparison.
+Personal reflection.
+2. Problem Statement
+2.1 The Problem
+Consider someone preparing for an important job interview.
+They might:
+Research the company.
+Prepare answers to common questions.
+Update their resume.
+Practice speaking.
+Review their previous experiences.
+Yet, just before the interview, they might experience rapid breathing, an elevated pulse, or simply feel unsettled.
+Most conventional preparation tools do not address this aspect of preparation.
+Existing wellness applications often provide generic relaxation exercises without considering a user's actual breathing patterns or physiological measurements.
+There is an opportunity to connect personal preparation with real-time human sensing.
+2.2 Problems ReadyRoom Solves
+Problem 1: Preparation is incomplete.
+People prepare their content but may overlook their physical preparation.
+Problem 2: No personal physiological awareness.
+People generally have no convenient way to observe how their physiological signals change during a short preparation exercise.
+Problem 3: Generic preparation routines.
+Many breathing applications deliver fixed instructions without providing feedback based on the user's measured breathing.
+Problem 4: No useful feedback loop.
+Users complete preparation activities without understanding what changed during the session.
+2.3 Product Opportunity
+ReadyRoom provides an interactive preparation experience that combines physiological feedback with practical exercises.
+The application should help users answer:
+What were my physiological measurements before the exercise?
+What happened during my preparation session?
+How did my measurements change afterward?
+How did I personally feel before and after?
+What preparation routine worked best for me?
+3. Target Audience
+3.1 Primary Audience
+People who regularly face important situations and want to prepare more deliberately.
+Initial target users
+Job seekers
+Fresh graduates.
+People preparing for technical interviews.
+Experienced professionals interviewing for new positions.
+Working professionals
+People preparing for client presentations.
+Employees preparing for important meetings.
+People preparing to negotiate or discuss difficult topics.
+Students
+Students preparing for examinations.
+Students preparing for project demonstrations.
+Students preparing for presentations or viva examinations.
+3.2 Initial Target Use Case
+The MVP will focus on job interview preparation.
+This provides a recognizable problem, a clear user journey, and an easy-to-understand product demonstration.
+The architecture should support other important moments without requiring a complete redesign.
+4. Product Goals and Non-Goals
+4.1 Product Goals
+The MVP must:
+Allow users to start a preparation session quickly.
+Obtain explicit camera consent.
+Integrate the Presage SmartSpectra SDK.
+Capture live physiological measurements.
+Establish a personal baseline.
+Offer guided preparation exercises.
+Use actual breathing signals to provide meaningful live feedback.
+Capture post-exercise measurements.
+Compare reliable measurements before and after the exercise.
+Let users record how prepared they feel.
+Provide a simple, understandable session summary.
+Handle signal-quality problems gracefully.
+4.2 Non-Goals
+The MVP will not:
+Diagnose anxiety, stress disorders, depression or any medical condition.
+Claim to measure confidence or emotional states.
+Predict interview performance or interview success.
+Assess a person's personality.
+Evaluate facial expressions to determine whether someone is nervous.
+Record or analyze the actual interview.
+Continuously monitor users throughout their day.
+Automatically record or upload camera footage.
+Provide medical treatment or personalized medical recommendations.
+Build a social network or competitive leaderboard.
+Require an AI chatbot to function.
+These exclusions are intentional. ReadyRoom is a preparation and self-awareness product, not a medical or psychological assessment tool.
+5. Core User Experience
+5.1 Overall User Journey
+The ideal experience should take approximately 4–5 minutes.
+The user should be able to complete a preparation session without reading complicated instructions.
+User flow
+OPEN READYROOM | v WELCOME SCREEN | v CHOOSE IMPORTANT MOMENT | v CAMERA CONSENT | v CAMERA ENVIRONMENT CHECK | v PERSONAL BASELINE | v PERSONAL PREPARATION | v GUIDED BREATHING | v POST-SESSION CAPTURE | v BEFORE/AFTER REVIEW | v SESSION COMPLETE
+5.2 Step 1: Welcome Screen
+The landing screen should communicate the product's purpose immediately.
+Suggested copy:
+"Big moments deserve better preparation."
+"Whether it's an interview, presentation or important conversation, take a few minutes to prepare yourself before you begin."
+Primary CTA:
+Prepare for my moment
+Secondary information:
+Takes approximately 4–5 minutes.
+Uses your camera to estimate physiological signals.
+Camera access is controlled by you.
+No medical diagnosis or confidence scoring.
+5.3 Step 2: Choose Your Moment
+The user selects the situation they are preparing for.
+Initial options:
+Moment
+Description
+Job interview
+Prepare before an upcoming interview
+Presentation
+Prepare before speaking in front of others
+Important meeting
+Prepare for a high-stakes discussion
+Difficult conversation
+Take time before a challenging conversation
+Other
+A customizable preparation session
+The selected moment personalizes the preparation text, not the interpretation of biometric signals.
+Example:
+For an interview:
+"Let's take a few minutes to settle into your preparation routine before your interview."
+For a presentation:
+"Let's take a moment to prepare before you step in front of your audience."
+The underlying measurement process remains the same.
+5.4 Step 3: Camera Consent and Setup
+Before starting camera access, show a clear consent screen.
+Explain:
+Why the camera is needed.
+Which physiological signals the application measures.
+What happens to the camera stream.
+Which data is stored.
+Whether anything is transmitted.
+How SmartSpectra SDK telemetry is handled.
+How users can stop the session.
+How they can delete locally saved data.
+Require an explicit action:
+Allow camera and continue
+The camera should not activate before consent and the platform permission flow.
+After permission, show a camera preview.
+Provide setup guidance:
+Sit comfortably.
+Keep the camera stable.
+Face the camera.
+Keep your face centered.
+Ensure even lighting.
+Keep your upper chest visible.
+Avoid talking during breathing measurements.
+The user should have a clear Stop Camera option.
+If camera access is unavailable or denied, allow the user to exit or use a basic breathing timer without biometric measurement.
+5.5 Step 4: Personal Baseline
+This step establishes the user's starting measurement.
+The user is asked to:
+"Sit comfortably, keep still and breathe naturally."
+Measurement duration: approximately 60 seconds.
+SmartSpectra should provide:
+Pulse rate.
+Breathing rate.
+Breathing waveform.
+HRV, when the full measurement window and quality requirements are satisfied.
+The UI should display measurement progress and signal quality.
+Example screen:
+ESTABLISH YOUR BASELINE Keep still and breathe naturally. 00:42 Measuring your signals... Pulse Breathing Waiting Waiting Signal quality: Good [ Stop Measurement ]
+Do not populate metric cards with fake readings, zeroes or invented defaults while waiting.
+Only show values once the corresponding measurement has sufficient confidence and stability.
+5.6 Step 5: Personal Preparation
+Once a usable baseline is collected, transition into the preparation experience.
+Example:
+"Your initial measurements are ready."
+"Let's take a short moment to prepare before you begin."
+Show the user's available baseline measurements in a compact format.
+Ask the user how ready they feel before the exercise.
+Use a simple self-assessment:
+"How prepared do you feel right now?"
+Rating: 1–5.
+This is a subjective self-assessment. It must never be calculated from physiological signals.
+5.7 Step 6: Guided Breathing Exercise
+This is the central interactive feature of ReadyRoom.
+Provide a visual breathing exercise with an animated indicator.
+Initial exercise options:
+Gentle breathing
+Follow a comfortable breathing rhythm.
+No compulsory breath holding.
+Allow the user to stop at any time.
+Guided slow breathing
+Start with a configurable, gentle rhythm.
+Example: approximately 4 seconds inhaling and 6 seconds exhaling.
+Allow users to adjust or return to natural breathing.
+Natural breathing
+No enforced cadence.
+Observe the breathing waveform and rate when reliable.
+Useful for people who prefer not to follow a guided rhythm.
+The interface should explain that users should never force a breathing pattern or continue an exercise that causes discomfort.
+Real-time SmartSpectra integration
+During this phase:
+Display the live breathing waveform when available.
+Display breathing rate once its measurement window has filled and the value is stable.
+Display pulse when its corresponding measurement is stable.
+Show clear feedback if signal quality deteriorates.
+The live waveform must be derived from SDK output, not from an independent decorative animation.
+The guide may use a simple fixed rhythm in the MVP. Actual biometric measurements provide feedback and session comparison; the app should not claim adaptive pacing until that behavior has been implemented and validated.
+Suggested UI:
+TAKE A MOMENT BREATHE [ Animated Circle ] Follow a comfortable rhythm. Live breathing signal ~~~~~~~~ Breathing: Measuring... Exercise progress 00:58 [ Finish Exercise ]
+The visual breathing guide and the physiological waveform are separate elements.
+5.8 Step 7: Post-Preparation Measurement
+When the exercise finishes, allow a short period of natural, quiet breathing.
+The application collects post-exercise measurements under conditions comparable to the baseline period.
+Display:
+"Let's check your measurements again."
+Measurement duration: approximately 30–60 seconds, depending on the metrics being compared.
+Compare only metrics that have reliable measurements in both periods.
+Do not compare readings with insufficient confidence or different measurement conditions.
+5.9 Step 8: Session Summary
+This is the most important results screen.
+The user should understand what happened without needing to understand physiology.
+Example summary
+YOUR PREPARATION SESSION You completed your routine. PHYSIOLOGICAL SNAPSHOT BEFORE AFTER Pulse 86 78 BPM Breathing 19 15 /min HRV — — YOUR SELF-ASSESSMENT Before: 2 / 5 After: 4 / 5 YOUR SESSION NOTES Your measured pulse rate changed between the two measurement periods. Your breathing rate also changed. You reported feeling more prepared after completing your session. [ Done ]
+All values above are illustrative.
+Important:
+Never invent or interpolate readings.
+Never say that the user's confidence increased because pulse decreased.
+Never call a physiological change an improvement without validated context.
+Present self-reported readiness separately from measured signals.
+Show unavailable measurements as unavailable rather than substituting a value.
+5.10 Step 9: Completion
+End with positive, non-judgmental messaging.
+"Your preparation session is complete."
+"Take what you've practiced into your next moment."
+Provide actions:
+Finish session.
+Prepare for another moment.
+View previous sessions.
+6. Functional Requirements
+Requirements are prioritized as P0 (essential for MVP), P1 (valuable enhancement) and P2 (future).
+ID
+Requirement
+Priority
+FR-001
+User can initiate a preparation session
+P0
+FR-002
+User can select the preparation scenario
+P0
+FR-003
+Explicit camera consent is required
+P0
+FR-004
+User can preview and stop camera capture
+P0
+FR-005
+Integrate SmartSpectra SDK
+P0
+FR-006
+Receive live pulse measurements
+P0
+FR-007
+Receive live breathing measurements
+P0
+FR-008
+Display SDK signal-quality feedback
+P0
+FR-009
+Establish initial baseline
+P0
+FR-010
+Offer guided breathing
+P0
+FR-011
+Display live breathing waveform
+P0
+FR-012
+Collect post-exercise measurements
+P0
+FR-013
+Compare reliable before/after measurements
+P0
+FR-014
+Capture user-reported readiness
+P0
+FR-015
+Display a session summary
+P0
+FR-016
+Handle camera permission failures
+P0
+FR-017
+Handle poor measurement conditions
+P0
+FR-018
+Provide a functioning stop/cancel action
+P0
+FR-019
+Save session summaries locally
+P1
+FR-020
+Allow users to delete saved sessions
+P1
+FR-021
+Show historical session trends
+P1
+FR-022
+Export a session summary
+P2
+FR-023
+Add custom preparation routines
+P2
+FR-024
+Add optional AI-generated preparation tips
+P2
+7. Signal Processing and Interpretation Rules
+This section is critical to the implementation.
+SmartSpectra provides measurements with confidence and stability information. ReadyRoom must respect those properties.
+7.1 Required SDK Metrics
+Initial integration should request:
+BREATHING_RATE
+CHEST_BREATHING
+ABDOMEN_BREATHING
+PULSE_RATE
+HRV
+In the Node.js SDK, the documented bundles are:
+breathingMetrics
+cardioMetrics
+Start with these bundles rather than requesting unrelated metrics.
+Facial expressions are deliberately excluded from the MVP.
+7.2 Measurement Windows
+The SDK documentation specifies approximate initial analysis windows:
+Measurement
+Initial measurement window
+Pulse rate
+12 seconds
+Breathing rate
+30 seconds
+Breathing waveform
+30 seconds
+HRV
+60 seconds
+The timing can vary by device and capture conditions.
+HRV must not be treated as an instantaneous measurement.
+A 60-second measurement window is required before HRV confidence becomes meaningful.
+7.3 Signal Quality
+Every relevant metric must be checked for:
+Confidence.
+Stability.
+Timestamp.
+Availability.
+The application should have a centralized signal-quality service.
+Suggested logical states:
+State
+UI behavior
+Initializing
+Show measurement progress
+Waiting for signal
+No numeric measurement
+Available
+Display valid measurement
+Low quality
+Display corrective guidance
+Unavailable
+Explain that the measurement could not be obtained
+Stopped
+Remove active measurement state
+Important: SDK confidence is not the probability that the user's reading is correct. Do not describe it as a medical accuracy percentage.
+7.4 Interpretation Boundaries
+ReadyRoom must not infer:
+Confidence.
+Anxiety.
+Fear.
+Happiness.
+Emotional stability.
+Interview competence.
+Mental health status.
+The application can describe measured changes.
+For example:
+"Your breathing rate changed from your initial measurement."
+It must not conclude:
+"You are now confident."
+8. Non-Functional Requirements
+8.1 Performance
+UI must remain responsive while measurements are running.
+Signal updates should not block the renderer.
+Graph rendering should be throttled or sampled appropriately.
+Camera shutdown should occur when the session ends.
+Avoid unnecessary metric processing or UI updates.
+8.2 Reliability
+SDK initialization failure must not crash the entire application.
+Camera permission denial must be handled gracefully.
+SDK errors should produce understandable messages.
+Missing metrics must not create false dashboard values.
+Sessions should be cancellable at every measurement stage.
+Camera shutdown and SDK cleanup must run on normal exit and error paths.
+8.3 Accessibility
+Clear text labels for measurements.
+Good contrast.
+Keyboard-accessible controls.
+Large interactive controls.
+No reliance on color alone to communicate signal quality.
+Reduced-motion support for animated breathing guidance.
+Clear instructions without complicated medical terminology.
+8.4 Privacy
+No recording of interview sessions.
+No raw camera footage stored by ReadyRoom.
+No unnecessary personal information collection.
+Minimal physiological data storage.
+User-controlled deletion.
+No cloud account required for MVP.
+No third-party AI processing in MVP.
+9. Technical Architecture
+9.1 Recommended Technology Stack
+Layer
+Technology
+Desktop runtime
+Electron
+Frontend
+React
+Language
+TypeScript
+Build tool
+Vite
+UI styling
+Tailwind CSS
+State management
+Zustand or React Context
+Charts
+Recharts
+Camera sensing
+Presage SmartSpectra SDK
+Local persistence
+Electron-side local storage
+Testing
+Vitest + Playwright where practical
+The Electron approach is recommended because Presage provides a documented Node.js/Electron integration, including a renderer-side SDK entry point and a main/preload integration.
+Use the current stable SmartSpectra SDK documented by Presage during implementation, and lock the tested dependency version.
+9.2 Architecture Overview
+ELECTRON APPLICATION | +-------------+-------------+ | | v v ELECTRON MAIN REACT RENDERER | | SDK IPC BINDING READYROOM UI | | | Session Manager | | | Signal Store | | +-------------+-------------+ | SMARTSPECTRA SDK | CAMERA | LIVE SIGNALS | +------------+------------+ | | v v PULSE DATA BREATHING DATA | | v v BASELINE ENGINE BREATHING FEEDBACK | | +------------+------------+ | SESSION COMPARISON | RESULT SCREEN
+9.3 Suggested Folder Structure
+readyroom/ │ ├── electron/ │ ├── main.ts │ ├── preload.ts │ ├── permissions.ts │ └── ipc/ │ ├── src/ │ ├── app/ │ │ ├── App.tsx │ │ └── routes.tsx │ │ │ ├── components/ │ │ ├── CameraPreview.tsx │ │ ├── SignalCard.tsx │ │ ├── BreathingGuide.tsx │ │ ├── SignalWaveform.tsx │ │ ├── ProgressIndicator.tsx │ │ └── SessionSummary.tsx │ │ │ ├── features/ │ │ ├── onboarding/ │ │ ├── preparation/ │ │ ├── measurement/ │ │ ├── breathing/ │ │ └── history/ │ │ │ ├── services/ │ │ ├── smartspectra/ │ │ │ ├── sdk.ts │ │ │ ├── metrics.ts │ │ │ └── signal-quality.ts │ │ │ │ │ ├── session/ │ │ │ ├── session-manager.ts │ │ │ └── comparison.ts │ │ │ │ │ └── storage/ │ │ └── session-storage.ts │ │ │ ├── store/ │ │ └── session-store.ts │ │ │ ├── types/ │ │ ├── metrics.ts │ │ └── session.ts │ │ │ └── utils/ │ ├── public/ ├── tests/ ├── .env.example ├── package.json └── README.md
+9.4 SmartSpectra Integration
+Use the official SDK integration pattern.
+The current Node.js documentation provides:
+SmartSpectraSDK
+breathingMetrics
+cardioMetrics
+decodeMetrics
+The application must handle:
+SDK initialization.
+Camera access.
+SDK start and stop.
+Metrics events.
+Validation events.
+Processing status.
+Errors.
+SDK teardown.
+Use the SDK's documented metrics event to obtain metric payloads and decodeMetrics() to decode them.
+Use validationStatus to present the SDK's measurement hints.
+For the Electron integration:
+Use context isolation.
+Keep the main/preload communication surface narrow.
+Do not expose unrestricted IPC methods to the renderer.
+Follow Presage's documented lifecycle and camera permission integration.
+The SDK API key must never be committed to source control.
+9.5 Session State Machine
+The preparation session should follow an explicit state machine.
+IDLE | v SCENARIO_SELECTED | v CONSENT_PENDING | v CAMERA_INITIALIZING | v BASELINE_MEASUREMENT | v BASELINE_READY | v USER_SELF_ASSESSMENT | v BREATHING_EXERCISE | v POST_MEASUREMENT | v SESSION_SUMMARY | v COMPLETED
+Any active state must support:
+Cancellation.
+Camera failure.
+SDK error.
+Measurement timeout.
+Invalid signal.
+Application shutdown.
+The state machine should prevent a user from viewing a completed summary before required measurement and exercise states have completed.
+10. Data Model
+10.1 Session
+interface PreparationSession { id: string; scenario: PreparationScenario; startedAt: string; completedAt?: string; consentAccepted: boolean; baseline?: MeasurementSnapshot; postExercise?: MeasurementSnapshot; selfAssessmentBefore?: number; selfAssessmentAfter?: number; exerciseType?: string; exerciseDurationSeconds?: number; status: SessionStatus; }
+10.2 Measurement Snapshot
+interface MeasurementSnapshot { capturedAt: string; pulseRate?: MeasurementValue; breathingRate?: MeasurementValue; hrv?: HRVValue; signalStatus: SignalQuality; }
+10.3 Measurement Value
+interface MeasurementValue { value: number; confidence?: number; stable: boolean; timestamp: number; }
+10.4 HRV Value
+interface HRVValue { rmssd: number; meanNn: number; sdnn: number; confidence: number; stable: boolean; timestamp: number; }
+10.5 Scenario Type
+type PreparationScenario = | "INTERVIEW" | "PRESENTATION" | "IMPORTANT_MEETING" | "DIFFICULT_CONVERSATION" | "OTHER";
+Persist only the minimum information required for session history.
+Do not persist raw video, image frames or continuous biometric waveforms.
+11. Consent and Data Handling
+This is a mandatory product requirement and a challenge submission requirement.
+11.1 User Consent
+Consent must be explicit and obtained before camera capture.
+The application must communicate:
+What signals it measures.
+Why it measures them.
+Whether measurement processing happens locally.
+What application data is saved.
+What is shared with external services.
+How the user stops camera access.
+How the user deletes stored information.
+11.2 Application Data Handling
+The proposed MVP policy:
+Data
+Handling
+Camera frames
+Not recorded or persisted by ReadyRoom
+Pulse measurements
+Used for session feedback; summary stored locally if enabled
+Breathing measurements
+Used for session feedback; summary stored locally if enabled
+HRV
+Used only when sufficient signal quality and measurement duration are available
+Breathing waveform
+Used for live feedback; not persisted
+Self-assessments
+Stored locally if session history is enabled
+Personal identity
+Not required
+Cloud backend
+None in MVP
+Third-party AI
+None in MVP
+Session history should be user-controlled and deletable.
+11.3 SmartSpectra Telemetry
+SmartSpectra SDK telemetry is enabled by default.
+The SDK documentation explains that telemetry can include measurement-session summaries and device-readiness diagnostic reports. It does not include raw camera frames or measured physiological values in those telemetry reports.
+ReadyRoom should explicitly configure:
+enableTelemetry = false
+for the privacy-first MVP, after validating this configuration against the installed SDK version.
+The user-facing privacy disclosure must still describe the SDK's authenticated service requests and applicable processing. Disabling diagnostic telemetry must not be represented as disabling every SDK network request.
+Official documentation:
+https://presagetech.com/docs/smartspectra-sdk/telemetry-and-privacy
+11.4 AI Usage
+No AI service is required for the initial MVP.
+This avoids unnecessary data sharing and keeps the first release focused on actual SDK integration and signal-based behavior.
+12. User Interface and Visual Design
+12.1 Design Direction
+ReadyRoom should feel:
+Calm.
+Minimal.
+Premium.
+Trustworthy.
+Personal.
+Encouraging.
+Avoid designing it like a hospital monitoring system.
+Avoid excessive biometric charts, alarms, red warning panels and clinical terminology.
+12.2 Suggested Visual Language
+Background: Warm off-white or deep navy, depending on theme.
+Primary accent: Soft violet or blue.
+Secondary accent: Muted green.
+Typography: Modern sans-serif with clear hierarchy.
+Components:
+Rounded cards.
+Subtle borders.
+Clean progress indicators.
+Smooth but restrained transitions.
+Large breathing visualization.
+Compact signal measurements.
+12.3 Core Screens
+The MVP should contain these screens:
+Welcome.
+Scenario selection.
+Camera consent.
+Camera setup and signal quality.
+Baseline measurement.
+Initial self-assessment.
+Breathing exercise.
+Post-exercise measurement.
+Session summary.
+Privacy/settings.
+A user should never need to navigate through complicated dashboards just to complete one session.
+13. Success Metrics
+The initial product should be evaluated using usability and engagement rather than medical or physiological claims.
+13.1 Primary Product Metrics
+Metric
+What it measures
+Session start rate
+Users who start after opening the app
+Measurement completion rate
+Users who obtain sufficient signal data
+Exercise completion rate
+Users who finish a preparation exercise
+Session completion rate
+Users reaching the summary screen
+Repeat usage
+Users returning for subsequent important moments
+Self-reported readiness
+Difference between before/after self-assessments
+13.2 Initial Validation Hypotheses
+These are proposed targets, not existing performance claims.
+At least 70% of test users can complete a session without assistance.
+At least 80% can understand the camera permission and privacy explanation.
+At least 80% of completed test sessions generate usable pulse and breathing measurements.
+Most users can understand the before/after summary without additional explanation.
+Users can complete the intended preparation journey in approximately five minutes.
+Validate these with actual testers.
+Do not optimize the product to produce lower pulse or breathing numbers. The goal is a useful preparation experience, not a specific physiological outcome.
+14. Testing and Acceptance Criteria
+14.1 SDK Integration Tests
+SDK initializes successfully.
+Camera capture starts only after consent.
+Live pulse data is received.
+Live breathing data is received.
+Metrics are decoded correctly.
+Unavailable metrics are handled safely.
+Validation messages are shown.
+Camera is released after stopping.
+SDK cleanup executes on application shutdown.
+14.2 Measurement Tests
+Test different environments:
+Bright indoor lighting.
+Dim lighting.
+Backlit conditions.
+Face outside the frame.
+Multiple faces.
+User moving during capture.
+Camera movement.
+User talking during a breathing measurement.
+Insufficient measurement duration.
+Verify that invalid conditions do not generate misleading summaries.
+14.3 Functional Tests
+User can select each supported scenario.
+User can grant or deny camera access.
+User can cancel a preparation session.
+User can complete the guided exercise.
+Before/after measurements are correctly associated with the same session.
+Unreliable metrics are excluded from comparisons.
+Self-assessments are stored separately from biometric data.
+Session deletion works.
+The app remains usable when a metric is unavailable.
+14.4 Final Acceptance Criteria
+ReadyRoom is considered MVP-complete when:
+A new user can open the application and understand its purpose.
+The user can explicitly authorize camera access.
+The SmartSpectra SDK produces at least one live physiological signal.
+At minimum, usable pulse and breathing measurements can be demonstrated.
+The application responds to actual signal availability and quality changes.
+The user can complete a guided preparation session.
+The user can see a valid before/after comparison.
+The app never invents missing measurements.
+The camera stops when requested.
+The application contains a transparent consent and data-handling experience.
+The code repository includes reproducible setup instructions.
+15. Risks and Mitigations
+Risk
+Impact
+Mitigation
+Poor lighting
+Invalid measurements
+Clear lighting instructions and live validation feedback
+User movement
+Unreliable readings
+Explain how to position the camera and remain still
+Breathing measurement during speech
+Misleading readings
+Keep measurement phases silent
+Insufficient HRV window
+Missing HRV
+Treat HRV as optional and require 60 seconds
+Camera permission denied
+Session cannot be measured
+Provide manual breathing mode
+SDK initialization failure
+Product unusable
+Graceful error state and diagnostics
+API key exposure
+Security risk
+Keep keys out of source control and assess packaged-app credential handling
+Misinterpretation of signals
+Loss of trust
+Avoid emotional labels and medical claims
+Overly long preparation process
+Users abandon
+Keep onboarding short and show measurement progress
+16. Development Roadmap
+The following roadmap is optimized for a solo developer working toward the December 27, 2026 challenge deadline.
+Phase 1 — Foundation
+Target: December 19–20
+Initialize Electron + React + TypeScript.
+Create the application shell.
+Install SmartSpectra SDK.
+Configure API key locally.
+Implement camera permission.
+Establish SDK connection.
+Display a live camera preview.
+Receive at least one real-time metric.
+Deliverable: A functioning SmartSpectra integration.
+Phase 2 — Measurement Pipeline
+Target: December 21
+Implement metric decoding.
+Implement signal state management.
+Implement validation feedback.
+Build baseline capture.
+Handle invalid and missing signals.
+Deliverable: A working baseline measurement experience.
+Phase 3 — Preparation Experience
+Target: December 22–23
+Implement scenario selection.
+Implement guided breathing.
+Display live breathing waveform.
+Implement initial self-assessment.
+Implement preparation-session state machine.
+Deliverable: A complete preparation flow.
+Phase 4 — Comparison and Results
+Target: December 24
+Implement post-exercise capture.
+Build comparison logic.
+Implement session summary.
+Handle incomplete measurements.
+Deliverable: End-to-end ReadyRoom session.
+Phase 5 — Polish and Privacy
+Target: December 25
+Improve the visual experience.
+Add consent and privacy screens.
+Configure SDK telemetry.
+Add stop/cancel handling.
+Validate data deletion and local persistence.
+Test edge cases.
+Deliverable: Stable application ready for demonstration.
+Phase 6 — Final Validation and Submission
+Target: December 26–27
+Test on the target machine.
+Verify live SDK signal integration.
+Publish the public repository.
+Write setup documentation.
+Record demo video.
+Complete the DEV challenge submission template.
+Include the Consent and Data Handling section.
+Submit using the #presagechallenge tag.
+The official submission deadline is December 27, 2026, at 11:59 PM Pacific Standard Time.
+17. Competition Submission Strategy
+ReadyRoom should primarily target:
+Best Overall Human-Sensing App
+Secondary category:
+Best Accessibility or Wellbeing Use, subject to the judges' interpretation of the application and its wellbeing positioning.
+The demo should make these things immediately visible:
+The user explicitly consents to camera access.
+SmartSpectra initializes successfully.
+A real live Presage signal is displayed.
+The application uses the signal to provide meaningful feedback.
+The user completes the preparation exercise.
+The application displays actual before/after measurements.
+The app handles signal-quality problems.
+Camera and data handling are transparent.
+The demo should show real SDK output, not simulated vital-sign values.
+Suggested Demo Narrative
+Opening:
+"Preparing for an important moment is not just about preparing what you want to say. It's also about preparing yourself."
+Demonstration:
+Open ReadyRoom.
+Select Job Interview.
+Grant camera consent.
+Show live camera and signal-quality feedback.
+Collect baseline measurements.
+Complete the guided preparation exercise.
+Show the live breathing signal.
+Collect post-exercise measurements.
+Show the comparison and personal readiness reflection.
+Closing:
+"ReadyRoom helps you understand your physiological patterns and prepare for the moments that matter."
+18. Future Product Roadmap
+The MVP should remain focused. These ideas should not delay the initial challenge submission.
+V2 — Personalization
+Save previous preparation sessions.
+Identify which exercises users prefer.
+Compare sessions over time.
+Add customizable preparation routines.
+Improve breathing guidance using validated live signal processing.
+V3 — Interview Preparation
+Interview question library.
+Timed answer practice.
+Optional speech-to-text feedback.
+Answer structure and clarity feedback.
+Separate speech coaching from physiological feedback.
+V4 — Multiple Important Moments
+Public speaking preparation.
+Important meeting preparation.
+Examination preparation.
+Difficult conversation preparation.
+Custom preparation workflows.
+V5 — Personal Preparation Companion
+Create an optional personal preparation profile.
+The product could help users understand:
+Which preparation routines they prefer.
+How their self-reported readiness changes over time.
+How their own physiological patterns vary across repeated preparation sessions.
+Which session routines they choose to repeat.
+No universal confidence score or medical interpretation should be introduced.
+19. Product Principles
+These principles should guide every product and engineering decision.
+1. Signals must create value.
+SmartSpectra should be integral to the experience, not merely a number displayed on a dashboard.
+2. Measurement quality before interpretation.
+An unavailable or unreliable measurement is better than a misleading measurement.
+3. Self-awareness, not judgment.
+ReadyRoom helps people observe their own patterns. It does not judge them.
+4. Privacy by design.
+Camera access must be explicit, limited and user-controlled.
+5. Simplicity over feature count.
+The initial product should do one thing exceptionally well.
+6. User wellbeing over biometric optimization.
+The objective is a better preparation experience, not forcing a person to achieve a target pulse, breathing rate or HRV value.
+20. Final Product Definition
+ReadyRoom is a camera-based preparation assistant that helps people get ready for important moments through guided exercises and real-time physiological feedback.
+It begins with interview preparation and expands naturally into other high-pressure everyday situations.
+The central experience is:
+Understand your starting point. Take a moment to prepare. See what changed. Decide when you're ready to begin.
+MVP Definition of Done
+The MVP is complete when a person can:
+Open ReadyRoom.
+Choose an important moment.
+Consent to camera usage.
+Measure their baseline using SmartSpectra.
+Complete a guided preparation exercise.
+See real-time physiological feedback.
+Re-measure.
+Review their actual before/after measurements.
+Record how prepared they feel.
+Exit with full control over the camera and their stored data.
+The product should make one promise and deliver on it: help people prepare themselves for the moments that matter.
+Official Technical References
+[Presage SmartSpectra SDK Documentation](https://presagetech.com/docs/smartspectra-sdk)
+[Node.js and Electron SDK Integration](https://presagetech.com/docs/smartspectra-sdk/nodejs)
+[Node.js Metrics Configuration](https://presagetech.com/docs/smartspectra-sdk/nodejs/metrics)
+[Model Cards and Limitations](https://presagetech.com/docs/smartspectra-sdk/model-cards-and-limitations)
+[Getting a Good Measurement](https://presagetech.com/docs/smartspectra-sdk/measurement-quality)
+[SDK Telemetry and Privacy](https://presagetech.com/docs/smartspectra-sdk/telemetry-and-privacy)
+[Presage SmartSpectra Challenge – Round Two](https://dev.to/challenges/presage-2026-12-09)
+Document end — ReadyRoom PRD v1.0

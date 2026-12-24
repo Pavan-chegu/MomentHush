@@ -1,0 +1,200 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { Activity, AlertCircle, HeartPulse, StopCircle, Wind } from 'lucide-react';
+import { CameraPreview } from '@/components/CameraPreview';
+import { CircularTimer } from '@/components/CircularTimer';
+import { DiagnosticsDrawer } from '@/components/DiagnosticsDrawer';
+import { SignalCard } from '@/components/SignalCard';
+import { evaluateMetricQuality } from '@/services/smartspectra/signal-quality';
+import { useSessionStore } from '@/store/session-store';
+import { MEASUREMENT_PACKET_GRACE_SECONDS, MEASUREMENT_WINDOWS_SECONDS } from '@/types/metrics';
+
+export const BaselineScreen: React.FC = () => {
+  const cameraStream = useSessionStore((s) => s.cameraStream);
+  const cameraError = useSessionStore((s) => s.cameraError);
+  const live = useSessionStore((s) => s.live);
+  const settings = useSessionStore((s) => s.settings);
+  const measurementStartMs = useSessionStore((s) => s.measurementStartMs);
+  const completeBaselineMeasurement = useSessionStore((s) => s.completeBaselineMeasurement);
+  const continueWithoutCamera = useSessionStore((s) => s.continueWithoutCamera);
+  const cancelSession = useSessionStore((s) => s.cancelSession);
+  const stopCamera = useSessionStore((s) => s.stopCamera);
+
+  const totalSeconds = settings.baselineDurationSeconds + MEASUREMENT_PACKET_GRACE_SECONDS;
+  const [elapsedSeconds, setElapsedSeconds] = useState(0);
+  const completedRef = useRef(false);
+
+  useEffect(() => {
+    completedRef.current = false;
+    const startMs = measurementStartMs || Date.now();
+    const interval = window.setInterval(() => {
+      const elapsed = (Date.now() - startMs) / 1000;
+      setElapsedSeconds(elapsed);
+      if (elapsed >= totalSeconds && !completedRef.current) {
+        completedRef.current = true;
+        window.clearInterval(interval);
+        completeBaselineMeasurement(totalSeconds);
+      }
+    }, 250);
+    return () => window.clearInterval(interval);
+  }, [measurementStartMs, totalSeconds, completeBaselineMeasurement]);
+
+  const isRunning = Boolean(cameraStream) && !live.lastError;
+
+  const pulseQuality = evaluateMetricQuality(live.pulse, {
+    isRunning,
+    elapsedSeconds,
+    minWindowSeconds: MEASUREMENT_WINDOWS_SECONDS.pulseRate,
+    validationCode: live.validationCode,
+    hasError: Boolean(live.lastError),
+  });
+
+  const breathingQuality = evaluateMetricQuality(live.breathingRate, {
+    isRunning,
+    elapsedSeconds,
+    minWindowSeconds: MEASUREMENT_WINDOWS_SECONDS.breathingRate,
+    validationCode: live.validationCode,
+    hasError: Boolean(live.lastError),
+  });
+
+  const hrvQuality = evaluateMetricQuality(live.hrv, {
+    isRunning,
+    elapsedSeconds,
+    minWindowSeconds: MEASUREMENT_WINDOWS_SECONDS.hrv,
+    validationCode: live.validationCode,
+    hasError: Boolean(live.lastError),
+  });
+
+  return (
+    <div className="mx-auto max-w-5xl space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <span className="text-xs font-medium uppercase tracking-wider text-accent-pear-soft">
+            Step 1 of 3 · Personal baseline
+          </span>
+          <h2 className="mt-1 text-2xl font-semibold tracking-tight text-white">
+            Establish your baseline
+          </h2>
+          <p className="mt-1 text-sm text-slate-400">
+            Sit comfortably, keep still, avoid speaking, and breathe naturally.
+          </p>
+        </div>
+
+        <CircularTimer
+          elapsedSeconds={elapsedSeconds}
+          totalSeconds={totalSeconds}
+          label="remaining"
+          size={112}
+        />
+      </div>
+
+      {cameraError && (
+        <div
+          role="alert"
+          className="flex flex-wrap items-start justify-between gap-3 rounded-2xl border border-rose-500/40 bg-rose-950/40 p-4 text-xs text-rose-100"
+        >
+          <div className="flex items-start gap-2.5">
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-300" aria-hidden="true" />
+            <div>
+              <p className="font-semibold">SmartSpectra measurement stopped</p>
+              <p className="mt-0.5 text-rose-100/85">{cameraError}</p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => void continueWithoutCamera()}
+            className="rounded-lg bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-100 transition hover:bg-slate-700"
+          >
+            Continue in timer-only mode
+          </button>
+        </div>
+      )}
+
+      <div className="grid gap-5 lg:grid-cols-12">
+        <div className="lg:col-span-5">
+          <CameraPreview
+            stream={cameraStream}
+            quality={live.overallQuality}
+            hint={live.validationHint}
+            onStopCamera={() => void stopCamera()}
+            compact
+          />
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-2 lg:col-span-7">
+          <SignalCard
+            title="Pulse rate"
+            unit="BPM"
+            icon={<HeartPulse className="h-4 w-4" aria-hidden="true" />}
+            value={live.pulse?.value}
+            quality={pulseQuality}
+            windowSeconds={MEASUREMENT_WINDOWS_SECONDS.pulseRate}
+            elapsedSeconds={elapsedSeconds}
+            confidence={live.pulse?.confidence}
+          />
+
+          <SignalCard
+            title="Breathing rate"
+            unit="breaths/min"
+            icon={<Wind className="h-4 w-4" aria-hidden="true" />}
+            value={live.breathingRate?.value}
+            quality={breathingQuality}
+            windowSeconds={MEASUREMENT_WINDOWS_SECONDS.breathingRate}
+            elapsedSeconds={elapsedSeconds}
+            confidence={live.breathingRate?.confidence}
+          />
+
+          <div className="sm:col-span-2">
+            <SignalCard
+              title="Heart rate variability (optional)"
+              unit="ms RMSSD"
+              subtitle="Requires full ~60s steady window"
+              icon={<Activity className="h-4 w-4" aria-hidden="true" />}
+              value={live.hrv?.rmssd}
+              secondaryText={
+                hrvQuality === 'AVAILABLE' && live.hrv
+                  ? `SDNN: ${live.hrv.sdnn} ms · Mean NN: ${live.hrv.meanNn} ms`
+                  : undefined
+              }
+              quality={hrvQuality}
+              windowSeconds={MEASUREMENT_WINDOWS_SECONDS.hrv}
+              elapsedSeconds={elapsedSeconds}
+              confidence={live.hrv?.confidence}
+            />
+          </div>
+        </div>
+      </div>
+
+      <DiagnosticsDrawer />
+
+      <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+        <button
+          type="button"
+          onClick={() => void cancelSession()}
+          className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700/70 px-4 py-2.5 text-sm font-medium text-slate-300 transition hover:border-rose-400/50 hover:bg-rose-950/40 hover:text-rose-100"
+        >
+          <StopCircle className="h-4 w-4" aria-hidden="true" />
+          Stop measurement
+        </button>
+
+        <button
+          type="button"
+          disabled={elapsedSeconds < 15}
+          onClick={() => {
+            if (!completedRef.current) {
+              completedRef.current = true;
+              completeBaselineMeasurement(elapsedSeconds);
+            }
+          }}
+          className="rounded-xl border border-slate-700/80 bg-slate-900/60 px-4 py-2.5 text-xs font-medium text-slate-200 transition hover:bg-slate-800/70 disabled:cursor-not-allowed disabled:opacity-40"
+        >
+          Continue early with available signals
+        </button>
+      </div>
+
+      <p className="text-center text-[11px] text-slate-500">
+        No values are guessed or filled with zeroes while waiting. SDK signal index
+        indicates stability only — never a medical accuracy percentage.
+      </p>
+    </div>
+  );
+};
