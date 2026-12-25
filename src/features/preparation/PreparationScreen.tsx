@@ -1,3 +1,4 @@
+import { SessionBreathMirror } from '@/features/breathing/BreathMirror';
 import React, { useState } from 'react';
 import {
   Activity,
@@ -13,7 +14,7 @@ import { useSessionStore } from '@/store/session-store';
 import { EXERCISES, getScenarioDefinition } from '@/utils/constants';
 import { isUsableMeasurement } from '@/services/smartspectra/signal-quality';
 
-const DURATION_OPTIONS = [60, 90, 120, 180];
+const DURATION_OPTIONS = [60, 90, 120, 180, 420];
 
 export const PreparationScreen: React.FC = () => {
   const sessionState = useSessionStore((s) => s.sessionState);
@@ -26,6 +27,8 @@ export const PreparationScreen: React.FC = () => {
   const startBreathingExercise = useSessionStore((s) => s.startBreathingExercise);
   const updateSettings = useSessionStore((s) => s.updateSettings);
   const addRoutine = useSessionStore((s) => s.addRoutine);
+  const cameraActive = useSessionStore(s => s.cameraActive);
+  const stopCamera = useSessionStore(s => s.stopCamera);
   const goBack = useSessionStore((s) => s.goBack);
 
   const [routineName, setRoutineName] = useState('');
@@ -36,6 +39,7 @@ export const PreparationScreen: React.FC = () => {
   const scenario = getScenarioDefinition(currentSession?.scenario ?? 'INTERVIEW');
 
   const selectedExerciseId = currentSession?.exerciseType ?? 'GUIDED_SLOW';
+  const context = useSessionStore(s => s.context);
   const selectedDuration = currentSession?.exerciseDurationSeconds ?? 120;
 
   if (sessionState === 'BASELINE_READY' && !isTimerOnly) {
@@ -49,13 +53,15 @@ export const PreparationScreen: React.FC = () => {
           <span className="text-xs font-medium uppercase tracking-wider text-accent-moss-soft">
             {scenario.label} · Baseline captured
           </span>
-          <h2 className="mt-1 text-2xl font-semibold tracking-tight text-white">
+          <h2 tabIndex={-1} className="mt-1 text-2xl font-semibold tracking-tight text-white">
             Your initial measurements are ready.
           </h2>
           <p className="mt-1.5 text-sm text-slate-400">
             Let&apos;s take a short moment to prepare before you begin.
           </p>
         </div>
+
+        <SessionBreathMirror compact />
 
         <div className="grid gap-3 sm:grid-cols-3">
           <div className="glass-card rounded-2xl p-4">
@@ -124,15 +130,24 @@ export const PreparationScreen: React.FC = () => {
     <div className="mx-auto max-w-3xl space-y-6">
       <div>
         <span className="text-xs font-medium uppercase tracking-wider text-accent-moss-soft">
-          {scenario.label} {isTimerOnly ? '· Timer-only mode' : '· Step 2 of 3'}
+          {scenario.label}{context.goal ? ' · ' + context.goal : ''} {isTimerOnly ? '· Timer-only mode' : '· Step 2 of 3'}
         </span>
-        <h2 className="mt-1 text-2xl font-semibold tracking-tight text-white">
+        <h2 tabIndex={-1} className="mt-1 text-2xl font-semibold tracking-tight text-white">
           Personal preparation check-in
         </h2>
         <p className="mt-1 text-sm text-slate-400">
           Check in with how prepared you feel and choose a comfortable breathing routine.
         </p>
       </div>
+
+      {isTimerOnly ? (
+        <p className="text-sm text-slate-300">Camera off. This session uses the breathing guide and timer.</p>
+      ) : (
+        <div className="space-y-2">
+          <SessionBreathMirror compact />
+          {cameraActive && <button className="mh-choice" type="button" onClick={() => void stopCamera()}>Turn camera off</button>}
+        </div>
+      )}
 
       {/* Self-assessment */}
       <div className="glass-card rounded-2xl p-5">
@@ -160,7 +175,7 @@ export const PreparationScreen: React.FC = () => {
               <button
                 key={ex.id}
                 type="button"
-                onClick={() => selectExercise(ex.id, ex.defaultDurationSeconds)}
+                onClick={() => selectExercise(ex.id, selectedDuration)}
                 aria-pressed={active}
                 className={`rounded-xl border p-3.5 text-left transition ${
                   active

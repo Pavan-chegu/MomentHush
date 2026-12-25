@@ -22,6 +22,10 @@ describe('Breath Mirror', () => {
 
   it('falls back to the abdomen and suppresses flat or unsettled traces', () => {
     const values = [0, 1, 2, 3, 4, 3, 2, 1];
+    const raw = appendWaveformSamples([], trace(values, 0, false), []);
+    expect(readBreathMirror(raw)).toBeUndefined();
+    expect(readBreathMirror(raw, true)).toEqual({ channel: 'chest', level: 0.25 });
+    expect(readBreathMirror(appendWaveformSamples([], trace(Array(8).fill(2), 0, false), []), true)).toBeUndefined();
     const points = appendWaveformSamples([], trace(values, 0, false), trace(values));
     expect(readBreathMirror(points)).toEqual({ channel: 'abdomen', level: 0.25 });
     expect(readBreathMirror(appendWaveformSamples([], trace(Array(8).fill(2)), []))).toBeUndefined();
@@ -45,6 +49,9 @@ describe('Breath Mirror', () => {
       renderToStaticMarkup(createElement(BreathMirror, { live: { ...live, ...update }, reducedMotion: true }));
 
     expect(render({})).toContain('>Tracking</span>');
+    expect(renderToStaticMarkup(createElement(BreathMirror, {
+      live, reducedMotion: true, cameraActive: false,
+    }))).toContain('>Camera off</span>');
     const noFace = render({
       validationCode: VALIDATION_CODES.kNoFaceFound,
       overallQuality: 'LOW_QUALITY',

@@ -1,3 +1,5 @@
+import { Companion, ValuesToggle } from '@/components/Companion';
+import { Garden, gardenIncrement, liveReading } from '@/features/breathing/Garden';
 import React, { useEffect, useRef, useState } from 'react';
 import { Camera, Check, HeartPulse, StopCircle, Volume2, VolumeX, Wind } from 'lucide-react';
 import { BreathingGuide } from '@/components/BreathingGuide';
@@ -5,7 +7,7 @@ import { DiagnosticsDrawer } from '@/components/DiagnosticsDrawer';
 import { SignalQualityBadge } from '@/components/SignalQualityBadge';
 import { SignalWaveform } from '@/components/SignalWaveform';
 import { CameraPreview } from '@/components/CameraPreview';
-import { BreathMirror } from '@/features/breathing/BreathMirror';
+import { SessionBreathMirror } from '@/features/breathing/BreathMirror';
 import { MIRROR_TIMEOUT_MS } from '@/services/smartspectra/breath-mirror';
 import { isCaptureClear } from '@/services/smartspectra/signal-quality';
 import { useSessionStore } from '@/store/session-store';
@@ -37,6 +39,27 @@ export const BreathingScreen: React.FC = () => {
       : baseExercise;
 
   const totalSeconds = currentSession?.exerciseDurationSeconds ?? exercise.defaultDurationSeconds;
+  const { gardenMs, hideValues } = useSessionStore();
+  useEffect(() => {
+    let previous = performance.now();
+    let wasTracking = false;
+    const interval = window.setInterval(() => {
+      const { live, gardenMs, cameraActive } = useSessionStore.getState();
+      if (isTimerOnly) {
+        const elapsed = Math.min(totalSeconds * 1000, Math.max(0, Date.now() - measurementStartMs));
+        useSessionStore.setState({ gardenMs: elapsed });
+        return;
+      }
+      const now = performance.now();
+      const tracking = cameraActive && Boolean(liveReading(live, Date.now()));
+      const increment = gardenIncrement(wasTracking, tracking, now - previous);
+      if (increment) useSessionStore.setState({ gardenMs: gardenMs + increment });
+      previous = now;
+      wasTracking = tracking;
+    }, 250);
+    return () => window.clearInterval(interval);
+  }, [isTimerOnly, measurementStartMs, totalSeconds]);
+
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [showFraming, setShowFraming] = useState(false);
   const completedRef = useRef(false);
@@ -142,15 +165,18 @@ export const BreathingScreen: React.FC = () => {
           <h3 id="guide-heading" className="text-sm font-semibold text-white">Breathing guide</h3>
           <BreathingGuide exercise={exercise} elapsedSeconds={elapsedSeconds} reducedMotion={reducedMotion} />
         </section>
-        {!isTimerOnly && <BreathMirror live={live} reducedMotion={reducedMotion} />}
+        {isTimerOnly && <Companion pose="resting">Camera off. Follow the guide at a comfortable pace.</Companion>}
+        {!isTimerOnly && <SessionBreathMirror />}
       </div>
 
+      <Garden milliseconds={gardenMs} timed={isTimerOnly} />
+      {!isTimerOnly && <ValuesToggle />}
       {cameraStream && (
         <section className="glass-card space-y-3 rounded-2xl px-5 py-3">
           <button type="button" aria-expanded={showFraming} onClick={() => setShowFraming(!showFraming)}
             className="inline-flex items-center gap-2 py-1 text-sm font-semibold text-accent-moss-soft">
             <Camera className="h-4 w-4" aria-hidden="true" />
-            {showFraming ? 'Hide camera preview' : 'Check camera framing'}
+            {showFraming ? 'Hide camera preview' : 'Check camera framing and help tracking'}
           </button>
           {showFraming && (
             <CameraPreview stream={cameraStream} quality={live.overallQuality} hint={live.validationHint}
@@ -160,7 +186,7 @@ export const BreathingScreen: React.FC = () => {
       )}
 
       <div className="glass-card rounded-2xl px-5 py-4">
-        {!isTimerOnly && (
+        {!isTimerOnly && !hideValues && (
           <div className="mb-4 flex flex-wrap items-center gap-3">
             <div className="inline-flex items-center gap-2 rounded-full border border-slate-700/70 bg-slate-900/60 px-3.5 py-1.5 text-xs">
               <HeartPulse className="h-3.5 w-3.5 text-accent-pear-soft" aria-hidden="true" />

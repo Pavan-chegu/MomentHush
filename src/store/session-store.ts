@@ -1,3 +1,4 @@
+import { blankContext, type Context, type Plan } from '@/services/practice';
 import { create } from 'zustand';
 import type {
   HRVValue,
@@ -44,7 +45,8 @@ import {
   VALIDATION_CODES,
 } from '@/utils/constants';
 
-export type ActiveOverlay = 'none' | 'history' | 'privacy' | 'warmup';
+export type ActiveOverlay = 'none' | 'history' | 'privacy' | 'warmup' | 'coach';
+export const BREATH_PREVIEW_SECONDS = 60;
 
 const initialLiveMetrics = (): LiveMetricsState => ({
   processingStatus: PROCESSING_STATUS.kUninitialized,
@@ -69,9 +71,19 @@ interface SessionStore {
   savedSessions: PreparationSession[];
   historyLoaded: boolean;
 
+  context: Context;
+  plan: Plan;
+  planningPreview: boolean;
+  gardenMs: number;
+  finalBreath: boolean;
+  hideValues: boolean;
+  standaloneScenario: PreparationScenario;
+
   // Active session state
   sessionState: SessionState;
   currentSession: PreparationSession | null;
+  breathPreview: 'off' | 'active' | 'expired';
+  previewEndsAt: number | null;
   cameraStream: MediaStream | null;
   cameraActive: boolean;
   cameraError: string | null;
@@ -92,6 +104,9 @@ interface SessionStore {
   updateSettings: (partial: Partial<AppSettings>) => void;
 
   startNewFlow: () => void;
+  startBreathPreview: () => void;
+  startResetFromPreview: () => Promise<void>;
+  practiceWithoutCamera: () => Promise<void>;
   startRoutine: (routine: CustomRoutine) => void;
   addRoutine: (routine: Omit<CustomRoutine, 'id' | 'createdAt'>) => void;
   removeRoutine: (id: string) => void;
@@ -108,7 +123,8 @@ interface SessionStore {
   selectExercise: (exercise: BreathingExerciseType, durationSeconds: number) => void;
   startBreathingExercise: () => void;
   finishBreathingExercise: (actualDurationSeconds: number) => void;
-  completePostMeasurement: (elapsedSeconds: number) => Promise<void>;
+  completePostMeasurement: (elapsedSeconds: number, offerFinalBreath?: boolean) => Promise<void>;
+  finishPostMeasurement: () => Promise<void>;
   setSelfAssessmentAfter: (rating: number) => void;
   finishSummaryAndComplete: () => void;
   saveCurrentSession: () => Promise<void>;
@@ -122,11 +138,23 @@ interface SessionStore {
   clearAllHistory: () => Promise<void>;
 }
 
-let lastWaveformFlushMs = 0;
 let firstMetricsLogged = false;
 let cameraRequest = 0;
+let previewTimeout: ReturnType<typeof setTimeout> | undefined;
+
+function clearPreviewTimeout() {
+  clearTimeout(previewTimeout);
+  previewTimeout = undefined;
+}
 
 export const useSessionStore = create<SessionStore>((set, get) => ({
+  context: blankContext,
+  plan: 'Custom',
+  planningPreview: false,
+  gardenMs: 0,
+  finalBreath: false,
+  hideValues: false,
+  standaloneScenario: 'INTERVIEW',
   overlay: 'none',
   isElectronBridgeAvailable: false,
   sdkConfig: {
@@ -143,6 +171,8 @@ export const useSessionStore = create<SessionStore>((set, get) => ({
 
   sessionState: 'IDLE',
   currentSession: null,
+  breathPreview: 'off',
+  previewEndsAt: null,
   cameraStream: null,
   cameraActive: false,
   cameraError: null,
@@ -184,7 +214,11 @@ export const useSessionStore = create<SessionStore>((set, get) => ({
     await get().refreshHistory();
   },
 
-  setOverlay: (overlay) => set({ overlay }),
+  setOverlay: (overlay) => {
+    const endingPractice = get().sessionState === 'IDLE' && ['coach', 'warmup'].includes(get().overlay)
+      && overlay !== 'coach' && overlay !== 'warmup';
+    set(endingPractice ? { overlay, context: blankContext, standaloneScenario: 'INTERVIEW' } : { overlay });
+  },
 
   updateSettings: (partial) => {
     const next = { ...get().settings, ...partial };
@@ -193,6 +227,7 @@ export const useSessionStore = create<SessionStore>((set, get) => ({
   },
 
   startNewFlow: () => {
+    clearPreviewTimeout();
     const session: PreparationSession = {
       id: createSessionId(),
       scenario: 'INTERVIEW',
@@ -207,6 +242,13 @@ export const useSessionStore = create<SessionStore>((set, get) => ({
       overlay: 'none',
       sessionState: 'SCENARIO_SELECTED',
       currentSession: session,
+      context: blankContext,
+      gardenMs: 0,
+      finalBreath: false,
+      planningPreview: false,
+      plan: 'Custom',
+      breathPreview: 'off',
+      previewEndsAt: null,
       cameraError: null,
       sessionSavedFlag: false,
       phasePulseSamples: [],
@@ -214,6 +256,45 @@ export const useSessionStore = create<SessionStore>((set, get) => ({
       phaseHrvSamples: [],
       live: initialLiveMetrics(),
     });
+  },
+
+  startBreathPreview: () => {
+    if (get().sessionState !== 'IDLE') return;
+    get().startNewFlow();
+    set({ breathPreview: 'active', sessionState: 'CONSENT_PENDING' });
+  },
+
+  startResetFromPreview: async () => {
+    const { breathPreview, currentSession, cameraActive, cameraBusy, previewEndsAt } = get();
+    if (breathPreview === 'off' || !currentSession || cameraBusy) return;
+    set({ planningPreview: false });
+    const canReuseCamera = breathPreview === 'active' && cameraActive &&
+      previewEndsAt !== null && Date.now() < previewEndsAt;
+    clearPreviewTimeout();
+    if (canReuseCamera) {
+      set({
+        breathPreview: 'off',
+        previewEndsAt: null,
+        currentSession: { ...currentSession, startedAt: new Date().toISOString() },
+      });
+      get().beginBaselineMeasurement();
+      return;
+    }
+    const stopping = get().stopCamera();
+    set({
+      breathPreview: 'off',
+      previewEndsAt: null,
+      cameraError: null,
+      currentSession: { ...currentSession, consentAccepted: false, startedAt: new Date().toISOString() },
+      sessionState: 'CONSENT_PENDING',
+    });
+    await stopping;
+  },
+
+  practiceWithoutCamera: async () => {
+    if (get().breathPreview === 'off') return;
+    await get().cancelSession();
+    set({ overlay: 'coach' });
   },
 
   startRoutine: (routine) => {
@@ -242,6 +323,11 @@ export const useSessionStore = create<SessionStore>((set, get) => ({
       settings: nextSettings,
       sessionState: 'CONSENT_PENDING',
       currentSession: session,
+      context: blankContext,
+      gardenMs: 0,
+      finalBreath: false,
+      planningPreview: false,
+      plan: 'Custom',
       cameraError: null,
       sessionSavedFlag: false,
       phasePulseSamples: [],
@@ -274,6 +360,7 @@ export const useSessionStore = create<SessionStore>((set, get) => ({
       get().startNewFlow();
     }
     set((state) => ({
+      context: state.currentSession?.scenario === scenario ? state.context : blankContext,
       currentSession: state.currentSession
         ? { ...state.currentSession, scenario }
         : null,
@@ -287,6 +374,7 @@ export const useSessionStore = create<SessionStore>((set, get) => ({
 
   grantConsentAndStartCamera: async (profile = 'low-load') => {
     const { sdkConfig, currentSession, sessionState, cameraActive, cameraBusy } = get();
+    if (get().breathPreview === 'expired') return;
     const reopening = sessionState === 'CAMERA_INITIALIZING' && currentSession?.consentAccepted &&
       !cameraActive && !cameraBusy;
     if (!currentSession || (sessionState !== 'CONSENT_PENDING' && !reopening)) return;
@@ -326,7 +414,6 @@ export const useSessionStore = create<SessionStore>((set, get) => ({
         );
       }
 
-      lastWaveformFlushMs = 0;
       firstMetricsLogged = false;
 
       await smartSpectraClient.start(
@@ -338,6 +425,15 @@ export const useSessionStore = create<SessionStore>((set, get) => ({
         {
           onStreamAvailable: (stream) => {
             set({ cameraStream: stream, cameraActive: true, cameraError: null });
+            if (get().breathPreview === 'active' && get().previewEndsAt === null) {
+              const durationMs = BREATH_PREVIEW_SECONDS * 1000;
+              set({ previewEndsAt: Date.now() + durationMs });
+              previewTimeout = setTimeout(() => {
+                if (get().breathPreview !== 'active') return;
+                set({ breathPreview: 'expired', cameraError: null });
+                void get().stopCamera();
+              }, durationMs);
+            }
           },
           onProcessingStatus: (status) => {
             console.log(`[MomentHush SDK] processingStatus=${status} (${getProcessingLabel(status)})`);
@@ -401,15 +497,13 @@ export const useSessionStore = create<SessionStore>((set, get) => ({
                 (state.sessionState === 'BASELINE_MEASUREMENT' || state.sessionState === 'POST_MEASUREMENT');
               const phaseStart = isCollectingPhase ? state.measurementStartMs : undefined;
 
-              // Throttle waveform UI updates (~10 Hz) so renderer stays smooth (PRD §8.1)
+              // Preserve valid trace samples. The waveform buffer is bounded by the metrics service.
               let nextWaveform = state.live.waveform;
               let lastTraceAt = state.live.lastTraceAt;
               if (
                 captureClear &&
-                (update.chestSamples.length > 0 || update.abdomenSamples.length > 0) &&
-                now - lastWaveformFlushMs >= 90
+                (update.chestSamples.length > 0 || update.abdomenSamples.length > 0)
               ) {
-                lastWaveformFlushMs = now;
                 nextWaveform = appendWaveformSamples(
                   state.live.waveform,
                   update.chestSamples,
@@ -511,15 +605,18 @@ export const useSessionStore = create<SessionStore>((set, get) => ({
   switchCameraProfile: async (profile) => {
     const { sessionState, cameraBusy, currentSession } = get();
     if (sessionState !== 'CAMERA_INITIALIZING' || cameraBusy || !currentSession?.consentAccepted) return;
-    await get().stopCamera();
-    if (get().currentSession?.id !== currentSession.id) return;
+    const stopping = get().stopCamera();
+    const request = cameraRequest;
+    await stopping;
+    if (request !== cameraRequest || get().sessionState !== 'CAMERA_INITIALIZING') return;
     await get().grantConsentAndStartCamera(profile);
   },
 
   continueWithoutCamera: async () => {
-    await get().stopCamera();
     const current = get().currentSession;
     if (!current) return;
+    clearPreviewTimeout();
+    const stopping = get().stopCamera();
     set({
       currentSession: {
         ...current,
@@ -527,8 +624,11 @@ export const useSessionStore = create<SessionStore>((set, get) => ({
         consentAccepted: false,
       },
       cameraError: null,
+      breathPreview: 'off',
+      previewEndsAt: null,
       sessionState: 'USER_SELF_ASSESSMENT',
     });
+    await stopping;
   },
 
   stopCamera: async () => {
@@ -645,6 +745,7 @@ export const useSessionStore = create<SessionStore>((set, get) => ({
         exerciseDurationSeconds: Math.max(1, Math.round(actualDurationSeconds)),
       },
       sessionState: nextState,
+      gardenMs: current.mode === 'TIMER_ONLY' ? Math.max(0, actualDurationSeconds * 1000) : get().gardenMs,
       measurementStartMs: Date.now(),
       phasePulseSamples: [],
       phaseBreathingSamples: [],
@@ -652,7 +753,7 @@ export const useSessionStore = create<SessionStore>((set, get) => ({
     });
   },
 
-  completePostMeasurement: async (elapsedSeconds) => {
+  completePostMeasurement: async (elapsedSeconds, offerFinalBreath) => {
     const { phasePulseSamples, phaseBreathingSamples, phaseHrvSamples, currentSession, live } =
       get();
     if (!currentSession) return;
@@ -671,17 +772,19 @@ export const useSessionStore = create<SessionStore>((set, get) => ({
         pulseRate || breathingRate ? 'AVAILABLE' : live.overallQuality === 'LOW_QUALITY' ? 'LOW_QUALITY' : 'UNAVAILABLE',
     };
 
-    // Always turn off camera promptly after post-measurement finishes (PRD §8.1, §8.2)
-    await get().stopCamera();
+    set({ currentSession: { ...currentSession, postExercise: snapshot } });
+    if (offerFinalBreath && get().cameraActive) {
+      set({ finalBreath: true });
+    } else {
+      await get().finishPostMeasurement();
+    }
+  },
 
-    if (get().currentSession?.id !== currentSession.id || get().sessionState !== 'POST_MEASUREMENT') return;
-    set({
-      currentSession: {
-        ...currentSession,
-        postExercise: snapshot,
-      },
-      sessionState: 'POST_SELF_ASSESSMENT',
-    });
+  finishPostMeasurement: async () => {
+    const id = get().currentSession?.id;
+    await get().stopCamera();
+    if (get().currentSession?.id !== id || get().sessionState !== 'POST_MEASUREMENT') return;
+    set({ finalBreath: false, sessionState: 'POST_SELF_ASSESSMENT' });
   },
 
   setSelfAssessmentAfter: (rating) => {
@@ -764,18 +867,26 @@ export const useSessionStore = create<SessionStore>((set, get) => ({
     try {
       await saveSessionLocally(standalone);
       await get().refreshHistory();
-      set({ overlay: 'history' });
+      set({ overlay: 'history', context: blankContext, standaloneScenario: 'INTERVIEW' });
     } catch (err) {
       console.warn('[MomentHush] Could not save standalone warm-up:', err);
-      set({ overlay: 'none' });
+      set({ overlay: 'none', context: blankContext, standaloneScenario: 'INTERVIEW' });
     }
   },
 
   cancelSession: async () => {
-    await get().stopCamera();
+    clearPreviewTimeout();
+    const stopping = get().stopCamera();
     set({
       sessionState: 'IDLE',
       currentSession: null,
+      context: blankContext,
+      gardenMs: 0,
+      finalBreath: false,
+      planningPreview: false,
+      plan: 'Custom',
+      breathPreview: 'off',
+      previewEndsAt: null,
       cameraError: null,
       sessionSavedFlag: false,
       phasePulseSamples: [],
@@ -783,13 +894,18 @@ export const useSessionStore = create<SessionStore>((set, get) => ({
       phaseHrvSamples: [],
       live: initialLiveMetrics(),
     });
+    await stopping;
   },
 
   goBack: async () => {
+    if (get().breathPreview !== 'off') {
+      await get().cancelSession();
+      return;
+    }
     const state = get().sessionState;
     switch (state) {
       case 'SCENARIO_SELECTED':
-        set({ sessionState: 'IDLE', currentSession: null });
+        await get().cancelSession();
         break;
       case 'CONSENT_PENDING':
         set({ sessionState: 'SCENARIO_SELECTED' });

@@ -6,6 +6,7 @@ interface CircularTimerProps {
   totalSeconds: number;
   label?: string;
   size?: number;
+  reducedMotion?: boolean;
 }
 
 export const CircularTimer: React.FC<CircularTimerProps> = ({
@@ -13,6 +14,7 @@ export const CircularTimer: React.FC<CircularTimerProps> = ({
   totalSeconds,
   label = 'remaining',
   size = 148,
+  reducedMotion = false,
 }) => {
   const strokeWidth = 8;
   const radius = (size - strokeWidth) / 2;
@@ -42,7 +44,7 @@ export const CircularTimer: React.FC<CircularTimerProps> = ({
           strokeLinecap="round"
           strokeDasharray={circumference}
           strokeDashoffset={strokeDashoffset}
-          className="transition-[stroke-dashoffset] duration-300 ease-linear"
+          className={reducedMotion ? undefined : 'motion-safe:transition-[stroke-dashoffset] motion-safe:duration-300 motion-safe:ease-linear'}
         />
         <defs>
           <linearGradient id="readyroomTimerGrad" x1="0%" y1="0%" x2="100%" y2="100%">

@@ -155,3 +155,56 @@ export function getPromptsForScenario(scenario: PreparationScenario): WarmUpProm
   const matches = WARMUP_PROMPTS.filter((p) => p.scenario === scenario);
   return matches.length > 0 ? matches : WARMUP_PROMPTS.slice(0, 3);
 }
+
+interface PracticeFollowUp {
+  label: string;
+  question: string;
+}
+
+export const SCENARIO_PRACTICE: Record<PreparationScenario, {
+  action: string;
+  followUps: [PracticeFollowUp, PracticeFollowUp];
+}> = {
+  INTERVIEW: {
+    action: 'Rehearse my opening',
+    followUps: [
+      { label: 'Clarify my role', question: 'In the experience you mentioned, what did you personally contribute?' },
+      { label: 'Add an example', question: 'What concrete example shows why your experience fits this role?' },
+    ],
+  },
+  PRESENTATION: {
+    action: 'Rehearse my presentation opening',
+    followUps: [
+      { label: 'Sharpen my takeaway', question: 'If your audience remembers one sentence tomorrow, what should it be?' },
+      { label: 'Handle an objection', question: 'What might a skeptical listener ask, and how would you answer it?' },
+    ],
+  },
+  IMPORTANT_MEETING: {
+    action: 'Rehearse my meeting ask',
+    followUps: [
+      { label: 'Clarify the decision', question: 'What specifically do you want the group to decide today?' },
+      { label: 'Agree on a next step', question: 'If the decision is deferred, what next step and owner will you propose?' },
+    ],
+  },
+  DIFFICULT_CONVERSATION: {
+    action: 'Rehearse my first sentence',
+    followUps: [
+      { label: 'Explain the impact', question: 'How would you describe what happened and how it affected you?' },
+      { label: 'Invite their perspective', question: 'If they remember it differently, what could you ask to understand their view?' },
+    ],
+  },
+  EXAM: {
+    action: 'Practise explaining a concept',
+    followUps: [
+      { label: 'Give an example', question: 'What example would help someone understand your explanation?' },
+      { label: 'Explain a limitation', question: 'When would your explanation or approach stop applying, and why?' },
+    ],
+  },
+  OTHER: {
+    action: 'Rehearse my next step',
+    followUps: [
+      { label: 'Practise my first sentence', question: 'What is the first sentence you want to say in this moment?' },
+      { label: 'Choose my first action', question: 'What is the first action you can take, and what will it help you do?' },
+    ],
+  },
+};

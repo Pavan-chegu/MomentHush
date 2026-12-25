@@ -19,7 +19,7 @@ export interface WarmUpPracticeStats {
   wordCount: number;
   paceLabel: string;
   fillerTotal: number;
-  starCount: number;
+  starCount?: number;
   rubricChecked?: number;
   rubricTotal?: number;
 }

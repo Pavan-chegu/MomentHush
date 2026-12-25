@@ -1,4 +1,5 @@
-import React from 'react';
+import { plans } from '@/services/practice';
+import React, { useEffect, useState } from 'react';
 import {
   AlertCircle,
   ArrowLeft,
@@ -10,9 +11,10 @@ import {
 } from 'lucide-react';
 import { CameraPreview } from '@/components/CameraPreview';
 import { DiagnosticsDrawer } from '@/components/DiagnosticsDrawer';
-import { BreathMirror } from '@/features/breathing/BreathMirror';
+import { SessionBreathMirror } from '@/features/breathing/BreathMirror';
 import { CAMERA_PROFILES, type CameraProfile } from '@/services/camera/capture';
-import { useSessionStore } from '@/store/session-store';
+import { BREATH_PREVIEW_SECONDS, useSessionStore } from '@/store/session-store';
+import { VALIDATION_CODES } from '@/utils/constants';
 
 const SETUP_TIPS = [
   'Sit comfortably with your camera on a steady surface',
@@ -28,7 +30,13 @@ export const CameraSetupScreen: React.FC = () => {
   const cameraBusy = useSessionStore((s) => s.cameraBusy);
   const cameraProfile = useSessionStore((s) => s.cameraProfile);
   const cameraError = useSessionStore((s) => s.cameraError);
+  const breathPreview = useSessionStore((s) => s.breathPreview);
+  const previewEndsAt = useSessionStore((s) => s.previewEndsAt);
+  const isPreview = breathPreview !== 'off';
+  const previewExpired = breathPreview === 'expired';
+  const [now, setNow] = useState(Date.now);
   const live = useSessionStore((s) => s.live);
+  const plan = useSessionStore(s => s.plan);
   const settings = useSessionStore((s) => s.settings);
   const reducedMotion = settings.reducedMotion || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -36,19 +44,40 @@ export const CameraSetupScreen: React.FC = () => {
   const grantConsentAndStartCamera = useSessionStore((s) => s.grantConsentAndStartCamera);
   const switchCameraProfile = useSessionStore((s) => s.switchCameraProfile);
   const beginBaselineMeasurement = useSessionStore((s) => s.beginBaselineMeasurement);
+  const practiceWithoutCamera = useSessionStore((s) => s.practiceWithoutCamera);
   const continueWithoutCamera = useSessionStore((s) => s.continueWithoutCamera);
   const goBack = useSessionStore((s) => s.goBack);
+
+  useEffect(() => {
+    if (previewEndsAt === null || previewExpired) return;
+    setNow(Date.now());
+    const ticker = window.setInterval(() => setNow(Date.now()), 250);
+    return () => window.clearInterval(ticker);
+  }, [previewEndsAt, previewExpired]);
+
+  const previewSeconds = previewEndsAt === null ? null
+    : Math.min(BREATH_PREVIEW_SECONDS, Math.max(0, Math.ceil((previewEndsAt - now) / 1000)));
 
   return (
     <div className="mx-auto max-w-5xl space-y-6">
       <div>
-        <h2 className="text-2xl font-semibold tracking-tight text-white">
-          Camera environment check
+        <h2 tabIndex={-1} className="text-2xl font-semibold tracking-tight text-white">
+          {previewExpired ? 'Breath Mirror preview complete' : isPreview ? 'Try Breath Mirror' : 'Camera environment check'}
         </h2>
-        <p className="mt-1 text-sm text-slate-400">
-          Frame your face and upper chest. You can preview Breath Mirror here or start your{' '}
-          {settings.baselineDurationSeconds}-second baseline.
-        </p>
+        {isPreview ? (
+          <p className="mt-1 text-sm text-slate-300">
+            {previewExpired ? 'Camera off. You can start a reset or practise a question.'
+              : 'Keep your face and upper chest in view. Tuckfern follows breathing motion when tracking starts.'}
+            {!previewExpired && previewSeconds !== null && (
+              <span className="ml-2 tabular-nums">{previewSeconds}s left</span>
+            )}
+          </p>
+        ) : (
+          <p className="mt-1 text-sm text-slate-400">
+            Frame your face and upper chest. You can preview Breath Mirror here or start your{' '}
+            {plan === 'Custom' ? settings.baselineDurationSeconds : plans[plan].capture}-second baseline.
+          </p>
+        )}
       </div>
 
       {cameraError && (
@@ -69,6 +98,16 @@ export const CameraSetupScreen: React.FC = () => {
             </div>
           </div>
           <div className="flex items-center gap-2">
+            {live.lastError?.code === 14 && cameraProfile === 'standard' && (
+              <button
+                type="button"
+                disabled={cameraBusy}
+                onClick={() => void switchCameraProfile('low-load')}
+                className="rounded-lg border border-rose-400/50 bg-rose-900/50 px-3 py-1.5 text-xs font-medium text-white hover:bg-rose-800/70 disabled:opacity-50"
+              >
+                Retry in Low load
+              </button>
+            )}
             <button
               type="button"
               onClick={() => void grantConsentAndStartCamera(cameraProfile)}
@@ -89,7 +128,7 @@ export const CameraSetupScreen: React.FC = () => {
         </div>
       )}
 
-      <div className="grid items-stretch gap-5 md:grid-cols-2">
+      <div className={previewExpired ? 'hidden' : 'grid items-stretch gap-5 md:grid-cols-2'}>
         <div>
           <CameraPreview
             stream={cameraStream}
@@ -97,6 +136,10 @@ export const CameraSetupScreen: React.FC = () => {
             hint={live.validationHint}
             onStopCamera={() => void stopCamera()}
             showCameraTools
+            cameraCheck={{
+              profile: cameraProfile,
+              sdkReportsLowFps: live.validationCode === VALIDATION_CODES.kFrameRateTooLow,
+            }}
             reducedMotion={reducedMotion}
           />
           <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-slate-300">
@@ -115,10 +158,10 @@ export const CameraSetupScreen: React.FC = () => {
             Auto-framing adjusts this preview. Keep your face and upper chest centered for sensing.
           </p>
         </div>
-        <BreathMirror live={live} reducedMotion={reducedMotion} />
+        <SessionBreathMirror />
       </div>
 
-      <details className="glass-card rounded-2xl p-4">
+      <details hidden={previewExpired} className="glass-card rounded-2xl p-4">
         <summary className="cursor-pointer text-sm font-semibold text-white">Camera setup tips</summary>
         <div className="mt-4 flex flex-col justify-between">
           <div className="space-y-4">
@@ -126,7 +169,7 @@ export const CameraSetupScreen: React.FC = () => {
               <h3 className="text-sm font-semibold text-white">SDK status</h3>
               <p className="mt-1 flex items-center gap-2 text-xs text-slate-300">
                 {cameraBusy && (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin text-accent-pear-soft" />
+                  <Loader2 className={`h-3.5 w-3.5 text-accent-pear-soft ${reducedMotion ? '' : 'motion-safe:animate-spin'}`} />
                 )}
                 <span>{live.processingLabel}</span>
               </p>
@@ -157,7 +200,7 @@ export const CameraSetupScreen: React.FC = () => {
         </div>
       </details>
 
-      <DiagnosticsDrawer />
+      {!previewExpired && <DiagnosticsDrawer />}
 
       <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
         <button
@@ -166,14 +209,20 @@ export const CameraSetupScreen: React.FC = () => {
           className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700/70 px-4 py-2.5 text-sm font-medium text-slate-300 transition hover:bg-slate-800/60 hover:text-white"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-          Back
+          {isPreview ? 'Back to welcome' : 'Back'}
         </button>
 
         <div className="flex flex-wrap items-center gap-2.5">
-          {!cameraActive && !cameraBusy && !cameraError && (
+          {!previewExpired && !cameraActive && !cameraBusy && !cameraError && (
             <button type="button" onClick={() => void grantConsentAndStartCamera(cameraProfile)}
               className="rounded-xl border border-slate-700 px-4 py-2.5 text-sm font-medium text-slate-200">
               Restart camera
+            </button>
+          )}
+          {isPreview && (
+            <button type="button" onClick={() => void practiceWithoutCamera()}
+              className="rounded-xl border border-slate-700 px-4 py-2.5 text-sm font-medium text-slate-200">
+              Practice without a camera
             </button>
           )}
           <button
@@ -187,11 +236,11 @@ export const CameraSetupScreen: React.FC = () => {
 
           <button
             type="button"
-            disabled={!cameraActive || cameraBusy}
-            onClick={beginBaselineMeasurement}
+            disabled={cameraBusy || (!isPreview && !cameraActive)}
+            onClick={isPreview ? () => useSessionStore.setState({ planningPreview: true }) : beginBaselineMeasurement}
             className="inline-flex items-center gap-2 rounded-xl bg-accent-pear px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-accent-pear-soft hover:text-slate-950 disabled:cursor-not-allowed disabled:opacity-45"
           >
-            Start baseline measurement
+            {isPreview ? 'Start a full reset' : 'Start baseline measurement'}
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>

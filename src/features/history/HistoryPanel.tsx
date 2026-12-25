@@ -349,7 +349,7 @@ export const HistoryPanel: React.FC = () => {
                         {session.warmUp.practiceStats && (
                           <p className="text-[10px] text-slate-400">
                             {session.warmUp.practiceStats.wordCount > 0
-                              ? `${session.warmUp.practiceStats.wordCount}w · ${session.warmUp.practiceStats.fillerTotal} filler · ${session.warmUp.practiceStats.starCount}/4 STAR`
+                              ? `${session.warmUp.practiceStats.wordCount}w · ${session.warmUp.practiceStats.fillerTotal} filler${session.warmUp.practiceStats.starCount === undefined ? '' : ` · ${session.warmUp.practiceStats.starCount}/4 STAR`}`
                               : ''}
                             {session.warmUp.practiceStats.rubricTotal
                               ? `${session.warmUp.practiceStats.wordCount > 0 ? ' · ' : ''}Rubric ${session.warmUp.practiceStats.rubricChecked ?? 0}/${session.warmUp.practiceStats.rubricTotal}`

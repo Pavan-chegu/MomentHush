@@ -1,3 +1,4 @@
+import { SCENARIOS } from '@/utils/constants';
 import { ArrowRight, Briefcase, Clock3, MicOff, ShieldCheck, Trash2, Waves } from 'lucide-react';
 import { useSessionStore } from '@/store/session-store';
 import { getScenarioDefinition } from '@/utils/constants';
@@ -5,6 +6,7 @@ import tuckfern from '@/assets/tuckfern.png';
 
 export function WelcomeScreen() {
   const startNewFlow = useSessionStore((s) => s.startNewFlow);
+  const startBreathPreview = useSessionStore((s) => s.startBreathPreview);
   const startRoutine = useSessionStore((s) => s.startRoutine);
   const removeRoutine = useSessionStore((s) => s.removeRoutine);
   const routines = useSessionStore((s) => s.routines);
@@ -21,7 +23,7 @@ export function WelcomeScreen() {
             <Clock3 className="h-4 w-4" aria-hidden="true" /> A 4–5 minute reset
           </p>
           <h1 className="hero-heading text-white">
-            A quiet minute before the big moment.
+            What are you getting ready for?
           </h1>
           <p className="mt-5 max-w-md text-base leading-relaxed text-slate-300">
             Get ready for an interview, presentation, or tough conversation. Take a baseline,
@@ -31,9 +33,13 @@ export function WelcomeScreen() {
             <button type="button" onClick={startNewFlow} className="welcome-primary">
               Start a session <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </button>
-            <button type="button" onClick={() => setOverlay('warmup')}
+            <button id="try-breath-mirror" type="button" onClick={startBreathPreview}
               className="inline-flex items-center gap-2 rounded-xl border border-slate-700/70 px-4 py-3 text-sm font-medium text-slate-200 transition hover:border-accent-pear-soft/60">
-              Interview practice
+              Try Breath Mirror
+            </button>
+            <button id="practice-from-welcome" type="button" onClick={() => setOverlay('coach')}
+              className="inline-flex items-center gap-2 rounded-xl border border-slate-700/70 px-4 py-3 text-sm font-medium text-slate-200 transition hover:border-accent-pear-soft/60">
+              Practice a question
             </button>
           </div>
           <p className="mt-5 flex items-start gap-2 text-xs leading-relaxed text-slate-400">
@@ -54,6 +60,15 @@ export function WelcomeScreen() {
             : 'Timer mode is ready. Open the MomentHush desktop window for camera sensing.'}
         </p>
       )}
+
+      <section aria-label="Choose a situation" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {SCENARIOS.map(item => <button key={item.id} className="mh-choice text-left" onClick={() => {
+          startNewFlow();
+          useSessionStore.getState().selectScenario(item.id);
+        }}>
+          <strong className="block">{item.label}</strong><span className="text-xs">{item.description}</span>
+        </button>)}
+      </section>
 
       {routines.length > 0 && (
         <section aria-labelledby="routines-heading">

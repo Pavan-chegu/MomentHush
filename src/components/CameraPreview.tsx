@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Camera, CameraOff, StopCircle } from 'lucide-react';
+import type { CameraProfile } from '@/services/camera/capture';
 import type { SignalQuality } from '@/types/metrics';
 import { SignalQualityBadge } from './SignalQualityBadge';
 import { usePreviewFraming } from './usePreviewFraming';
@@ -13,7 +14,34 @@ interface CameraPreviewProps {
   showFramingGuide?: boolean;
   compact?: boolean;
   showCameraTools?: boolean;
+  cameraCheck?: { profile: CameraProfile; sdkReportsLowFps: boolean };
   reducedMotion?: boolean;
+}
+
+// Advisory threshold for a preview that requests 30 fps.
+const SLOW_PREVIEW_FPS = 24;
+
+function getCameraCheckHint(
+  frameRate: ReturnType<typeof usePreviewFrameRate>,
+  { profile, sdkReportsLowFps }: NonNullable<CameraPreviewProps['cameraCheck']>,
+) {
+  if (frameRate.status === 'stalled') {
+    return 'No preview frames arriving. Close other apps using the webcam, then stop and restart the camera.';
+  }
+  if (sdkReportsLowFps || (frameRate.status === 'measured' && frameRate.fps < SLOW_PREVIEW_FPS)) {
+    const issue = sdkReportsLowFps ? 'SmartSpectra reports slow capture.' : 'The preview is running slowly.';
+    const fix = profile === 'standard'
+      ? 'Switch to Low load below.'
+      : 'Add steady front lighting and close other apps using the webcam. If it stays slow, turn off Auto-frame.';
+    return `${issue} ${fix}`;
+  }
+  if (frameRate.status === 'unavailable') {
+    return 'Preview FPS is unavailable. Use Breath Mirror to check live tracking.';
+  }
+  if (frameRate.status === 'checking') {
+    return 'Checking the preview over a few seconds…';
+  }
+  return 'Preview frame rate looks good. Watch for Tracking in Breath Mirror.';
 }
 
 export const CameraPreview: React.FC<CameraPreviewProps> = ({
@@ -24,12 +52,14 @@ export const CameraPreview: React.FC<CameraPreviewProps> = ({
   showFramingGuide = true,
   compact = false,
   showCameraTools = false,
+  cameraCheck,
   reducedMotion = false,
 }) => {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const [autoFrame, setAutoFrame] = useState(true);
   const { crop, unavailable } = usePreviewFraming(videoRef, stream, showCameraTools && autoFrame);
-  const fps = usePreviewFrameRate(videoRef, showCameraTools ? stream : null);
+  const frameRate = usePreviewFrameRate(videoRef, showCameraTools ? stream : null);
+  const fps = frameRate.status === 'measured' ? frameRate.fps : undefined;
 
   useEffect(() => {
     const el = videoRef.current;
@@ -44,7 +74,7 @@ export const CameraPreview: React.FC<CameraPreviewProps> = ({
     }
   }, [stream]);
 
-  return (
+  const preview = (
     <div
       className={`relative overflow-hidden rounded-2xl border border-slate-700/60 bg-slate-950/80 shadow-calm ${
         compact ? 'aspect-[4/3]' : 'aspect-video'
@@ -142,11 +172,28 @@ export const CameraPreview: React.FC<CameraPreviewProps> = ({
                 {unavailable ? 'Auto-frame unavailable' : autoFrame ? 'Auto-frame on' : 'Auto-frame off'}
               </button>
               {crop && autoFrame && <span>Preview centered</span>}
-              {fps !== undefined && <span className="ml-auto tabular-nums">Preview {fps} fps</span>}
+              {!cameraCheck && fps !== undefined && (
+                <span className="ml-auto tabular-nums">Preview {fps} fps</span>
+              )}
             </div>
           )}
         </div>
       )}
     </div>
+  );
+
+  if (!stream || !cameraCheck) return preview;
+
+  return (
+    <>
+      {preview}
+      <div className="mt-3 rounded-xl border border-slate-700/60 px-3 py-2 text-xs text-slate-300">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+          <p className="font-medium text-slate-100">Camera frame-rate check</p>
+          {fps !== undefined && <p className="tabular-nums">Preview {fps} fps</p>}
+        </div>
+        <p role="status" className="mt-1">{getCameraCheckHint(frameRate, cameraCheck)}</p>
+      </div>
+    </>
   );
 };

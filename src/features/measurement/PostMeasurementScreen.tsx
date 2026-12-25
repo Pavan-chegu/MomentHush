@@ -1,3 +1,5 @@
+import { SessionBreathMirror } from '@/features/breathing/BreathMirror';
+import { ValuesToggle } from '@/components/Companion';
 import React, { useEffect, useRef, useState } from 'react';
 import { Activity, AlertCircle, HeartPulse, StopCircle, Wind } from 'lucide-react';
 import { CameraPreview } from '@/components/CameraPreview';
@@ -18,6 +20,20 @@ export const PostMeasurementScreen: React.FC = () => {
   const cancelSession = useSessionStore((s) => s.cancelSession);
   const stopCamera = useSessionStore((s) => s.stopCamera);
 
+  const { finalBreath, finishPostMeasurement, hideValues } = useSessionStore();
+  const [extraBreath, setExtraBreath] = useState(false);
+  const extraBreathRef = useRef(false);
+
+  useEffect(() => {
+    if (!finalBreath) return;
+    if (!cameraStream) {
+      void finishPostMeasurement();
+      return;
+    }
+    const timeout = window.setTimeout(() => void finishPostMeasurement(), 8000);
+    return () => window.clearTimeout(timeout);
+  }, [finalBreath, finishPostMeasurement, cameraStream]);
+
   // Match baseline duration when available for fair before/after conditions
   const totalSeconds =
     currentSession?.baseline?.durationSeconds && currentSession.baseline.durationSeconds >= 30
@@ -36,7 +52,7 @@ export const PostMeasurementScreen: React.FC = () => {
       if (elapsed >= totalSeconds && !completedRef.current) {
         completedRef.current = true;
         window.clearInterval(interval);
-        void completePostMeasurement(totalSeconds);
+        void completePostMeasurement(totalSeconds, extraBreathRef.current);
       }
     }, 250);
     return () => window.clearInterval(interval);
@@ -67,6 +83,13 @@ export const PostMeasurementScreen: React.FC = () => {
     validationCode: live.validationCode,
     hasError: Boolean(live.lastError),
   });
+
+  if (finalBreath) return <div className="mx-auto max-w-3xl space-y-4">
+    <h2 className="mh-title text-white">One more breath with Tuckfern</h2>
+    <p className="text-sm text-slate-300">The camera stops after this eight-second preview.</p>
+    <SessionBreathMirror />
+    <button className="welcome-primary" onClick={() => void finishPostMeasurement()}>Continue and turn camera off</button>
+  </div>;
 
   return (
     <div className="mx-auto max-w-5xl space-y-6">
@@ -108,7 +131,7 @@ export const PostMeasurementScreen: React.FC = () => {
             onClick={() => {
               if (!completedRef.current) {
                 completedRef.current = true;
-                void completePostMeasurement(elapsedSeconds);
+                void completePostMeasurement(elapsedSeconds, extraBreathRef.current);
               }
             }}
             className="rounded-lg bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-100 transition hover:bg-slate-700"
@@ -117,6 +140,8 @@ export const PostMeasurementScreen: React.FC = () => {
           </button>
         </div>
       )}
+
+      <SessionBreathMirror compact />
 
       <div className="grid gap-5 lg:grid-cols-12">
         <div className="lg:col-span-5">
@@ -129,7 +154,7 @@ export const PostMeasurementScreen: React.FC = () => {
           />
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-2 lg:col-span-7">
+        <div hidden={hideValues} className={hideValues ? "hidden" : "grid gap-4 sm:grid-cols-2 lg:col-span-7"}>
           <SignalCard
             title="Pulse rate"
             unit="BPM"
@@ -173,6 +198,16 @@ export const PostMeasurementScreen: React.FC = () => {
         </div>
       </div>
 
+
+      <div className="flex flex-wrap items-center gap-4">
+        <ValuesToggle />
+        {cameraStream && <label className="text-sm text-slate-200">
+          <input type="checkbox" className="mr-2" checked={extraBreath} onChange={event => {
+            extraBreathRef.current = event.target.checked;
+            setExtraBreath(event.target.checked);
+          }} />One more breath with Tuckfern after measurement
+        </label>}
+      </div>
       <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
         <button
           type="button"
@@ -189,7 +224,7 @@ export const PostMeasurementScreen: React.FC = () => {
           onClick={() => {
             if (!completedRef.current) {
               completedRef.current = true;
-              void completePostMeasurement(elapsedSeconds);
+              void completePostMeasurement(elapsedSeconds, extraBreathRef.current);
             }
           }}
           className="rounded-xl border border-slate-700/80 bg-slate-900/60 px-4 py-2.5 text-xs font-medium text-slate-200 transition hover:bg-slate-800/70 disabled:cursor-not-allowed disabled:opacity-40"

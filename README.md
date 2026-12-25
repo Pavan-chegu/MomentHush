@@ -6,7 +6,9 @@ MomentHush is a camera-powered personal preparation assistant built with Electro
 
 `Measure → Prepare → Re-measure → Reflect → Get ready`
 
-**Breath Mirror** animates Tuckfern, a felt grub, using a recent, stable SmartSpectra breathing trace. Preview it during camera setup. During the exercise, the guide continues through interruptions, and **Check camera framing** opens the existing preview without acquiring a second stream.
+**Try Breath Mirror** starts a short preview after camera consent. Tuckfern follows fresh SmartSpectra chest or abdominal motion and pauses when the input is lost. The preview labels unconfirmed trace data **Live motion** and stable trace data **Tracking**. During the exercise, the guide continues through interruptions, and **Check camera framing** opens the existing preview without acquiring a second stream.
+
+Choose an interview, presentation, important meeting, difficult conversation, exam or viva, or another moment. Use **Practice without a camera** for scenario-specific prompts. After a reset, rehearse an opening and keep a line on your Moment Card.
 
 In **1.1**, the camera defaults to **Low load** (requests 640×480 at 30 fps). **Higher detail** requests up to 1280×720. Setup shows the preview's observed frame rate, and **Auto-frame** follows one face locally. The crop affects the mirrored preview only. SmartSpectra receives the complete camera stream with its original timestamps. If SmartSpectra stops for low frame rate, retry under steady lighting or switch camera mode.
 

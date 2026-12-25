@@ -99,7 +99,7 @@ export function formatSessionSummaryMarkdown(session: PreparationSession): strin
       lines.push(
         `- **Local draft structure check:** ${ps.wordCount} words · ${ps.paceLabel} · ${ps.fillerTotal} filler phrase${
           ps.fillerTotal === 1 ? '' : 's'
-        } · ${ps.starCount}/4 STAR cues`
+        }${ps.starCount === undefined ? '' : ` · ${ps.starCount}/4 STAR cues`}`
       );
       if (ps.rubricTotal) {
         lines.push(`- **Self-review rubric:** ${ps.rubricChecked ?? 0}/${ps.rubricTotal} checked`);

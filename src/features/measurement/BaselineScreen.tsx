@@ -1,3 +1,6 @@
+import { SessionBreathMirror } from '@/features/breathing/BreathMirror';
+import { Companion, ValuesToggle } from '@/components/Companion';
+import { plans } from '@/services/practice';
 import React, { useEffect, useRef, useState } from 'react';
 import { Activity, AlertCircle, HeartPulse, StopCircle, Wind } from 'lucide-react';
 import { CameraPreview } from '@/components/CameraPreview';
@@ -19,7 +22,9 @@ export const BaselineScreen: React.FC = () => {
   const cancelSession = useSessionStore((s) => s.cancelSession);
   const stopCamera = useSessionStore((s) => s.stopCamera);
 
-  const totalSeconds = settings.baselineDurationSeconds + MEASUREMENT_PACKET_GRACE_SECONDS;
+  const { hideValues, plan } = useSessionStore();
+  const totalSeconds = (plan === 'Custom' ? settings.baselineDurationSeconds : plans[plan].capture)
+    + MEASUREMENT_PACKET_GRACE_SECONDS;
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const completedRef = useRef(false);
 
@@ -71,7 +76,7 @@ export const BaselineScreen: React.FC = () => {
           <span className="text-xs font-medium uppercase tracking-wider text-accent-pear-soft">
             Step 1 of 3 · Personal baseline
           </span>
-          <h2 className="mt-1 text-2xl font-semibold tracking-tight text-white">
+          <h2 tabIndex={-1} className="mt-1 text-2xl font-semibold tracking-tight text-white">
             Establish your baseline
           </h2>
           <p className="mt-1 text-sm text-slate-400">
@@ -109,6 +114,8 @@ export const BaselineScreen: React.FC = () => {
         </div>
       )}
 
+      <SessionBreathMirror compact />
+
       <div className="grid gap-5 lg:grid-cols-12">
         <div className="lg:col-span-5">
           <CameraPreview
@@ -120,7 +127,7 @@ export const BaselineScreen: React.FC = () => {
           />
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-2 lg:col-span-7">
+        <div hidden={hideValues} className={hideValues ? "hidden" : "grid gap-4 sm:grid-cols-2 lg:col-span-7"}>
           <SignalCard
             title="Pulse rate"
             unit="BPM"
@@ -164,6 +171,8 @@ export const BaselineScreen: React.FC = () => {
         </div>
       </div>
 
+      <Companion pose="resting">Breathe naturally at your own pace.</Companion>
+      <ValuesToggle />
       <DiagnosticsDrawer />
 
       <div className="flex flex-wrap items-center justify-between gap-3 pt-1">

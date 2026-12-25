@@ -1,4 +1,7 @@
-import React from 'react';
+import React, { useState } from 'react';
+import { Companion } from '@/components/Companion';
+import { Personalize } from '@/components/Personalize';
+import { guides, plans, type Plan } from '@/services/practice';
 import {
   ArrowLeft,
   ArrowRight,
@@ -22,109 +25,73 @@ const SCENARIO_ICONS: Record<PreparationScenario, React.ElementType> = {
   OTHER: Compass,
 };
 
-export const ScenarioScreen: React.FC = () => {
-  const currentSession = useSessionStore((s) => s.currentSession);
-  const selectScenario = useSessionStore((s) => s.selectScenario);
-  const proceedToConsent = useSessionStore((s) => s.proceedToConsent);
-  const goBack = useSessionStore((s) => s.goBack);
-  const settings = useSessionStore((s) => s.settings);
-  const updateSettings = useSessionStore((s) => s.updateSettings);
 
+export function ScenarioScreen() {
+  const [step, setStep] = useState<'moment' | 'context' | 'overview'>('moment');
+  const store = useSessionStore();
+  const { currentSession, context, plan, planningPreview, cameraActive, breathPreview } = store;
   const selected = currentSession?.scenario ?? 'INTERVIEW';
+  const scenario = SCENARIOS.find(item => item.id === selected)!;
 
-  return (
-    <div className="mx-auto max-w-3xl space-y-6">
-      <div>
-        <h2 className="text-2xl font-semibold tracking-tight text-white">
-          What moment are you preparing for?
-        </h2>
-        <p className="mt-1.5 text-sm text-slate-400">
-          Your selection personalizes the session prompts. Physiological measurement stays
-          identical across all moments.
-        </p>
-      </div>
+  function back() {
+    if (step === 'overview') setStep('context');
+    else if (step === 'context') setStep('moment');
+    else if (planningPreview) useSessionStore.setState({ planningPreview: false });
+    else void store.goBack();
+  }
 
+  function begin() {
+    if (plan !== 'Custom') store.selectExercise('GUIDED_SLOW', plans[plan].exercise);
+    if (planningPreview) void store.startResetFromPreview();
+    else store.proceedToConsent();
+  }
+
+  return <div className="mx-auto max-w-3xl space-y-5">
+    <h2 tabIndex={-1} className="mh-title text-white">
+      {step === 'moment' ? 'What are you getting ready for?' : step === 'context' ? scenario.label : 'Your preparation plan'}
+    </h2>
+    <Companion>{step === 'moment' ? 'Choose a moment to prepare for.' : guides[selected].cue}</Companion>
+    {planningPreview && <p role="status" className="text-sm text-slate-300">
+      {breathPreview === 'expired' ? 'Preview ended. Camera off.' : cameraActive ? 'Camera preview is active while you choose.' : 'Camera off.'}
+    </p>}
+    {step === 'moment' && <>
       <div className="grid gap-3 sm:grid-cols-2">
-        {SCENARIOS.map((item) => {
+        {SCENARIOS.map(item => {
           const Icon = SCENARIO_ICONS[item.id];
-          const isSelected = selected === item.id;
-          return (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => selectScenario(item.id)}
-              aria-pressed={isSelected}
-              className={`glass-card flex items-start gap-3.5 rounded-2xl p-4 text-left transition ${
-                isSelected
-                  ? 'border-accent-pear bg-accent-pear/15 ring-1 ring-accent-pear/50'
-                  : 'hover:border-slate-500/60 hover:bg-slate-800/45'
-              } ${item.id === 'OTHER' ? 'sm:col-span-2' : ''}`}
-            >
-              <span
-                className={`mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition ${
-                  isSelected
-                    ? 'bg-accent-pear text-white'
-                    : 'bg-slate-800/80 text-slate-300'
-                }`}
-              >
-                <Icon className="h-5 w-5" aria-hidden="true" />
-              </span>
-              <div className="flex-1">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-sm font-semibold text-white">{item.label}</span>
-                  {item.id === 'INTERVIEW' && (
-                    <span className="rounded-full bg-accent-moss/15 px-2 py-0.5 text-[10px] font-medium text-accent-moss-soft">
-                      Primary focus
-                    </span>
-                  )}
-                </div>
-                <p className="mt-1 text-xs leading-relaxed text-slate-400">
-                  {item.description}
-                </p>
-              </div>
-            </button>
-          );
+          return <button key={item.id} className="mh-choice flex items-center gap-3 text-left" aria-pressed={selected === item.id}
+            onClick={() => store.selectScenario(item.id)}>
+            <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />
+            <span><strong className="block">{item.label}</strong><span className="text-xs">{item.description}</span></span>
+          </button>;
         })}
       </div>
-
-      {selected === 'OTHER' && (
-        <div className="glass-card rounded-2xl p-4">
-          <label
-            htmlFor="custom-scenario"
-            className="block text-xs font-medium text-slate-300"
-          >
-            Optional label for this moment
-          </label>
-          <input
-            id="custom-scenario"
-            type="text"
-            value={settings.customScenarioLabel}
-            onChange={(e) => updateSettings({ customScenarioLabel: e.target.value })}
-            placeholder="e.g., Viva exam, demo day, audition"
-            className="mt-2 w-full rounded-xl border border-slate-700/80 bg-slate-950/60 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-accent-pear"
-          />
+      <button className="welcome-primary" onClick={() => setStep('context')}>Continue <ArrowRight size={16} /></button>
+    </>}
+    {step === 'context' && <Personalize scenario={selected} onDone={() => setStep('overview')} />}
+    {step === 'overview' && <section className="glass-card space-y-4 rounded-2xl p-5">
+      <h3 className="font-semibold text-white">{scenario.label}</h3>
+      <p className="text-sm text-slate-300">
+        {[context.topic, context.track, context.detail, context.goal].filter(Boolean).join(' · ') || scenario.description}
+      </p>
+      <p className="text-sm text-slate-300">Settle in → Reflect → Rehearse your opening</p>
+      <fieldset>
+        <legend className="mb-2 text-sm font-medium text-white">How much time do you have?</legend>
+        <div className="flex flex-wrap gap-2">
+          {(['1 min', '3 min', '5 min', '10 min', 'Custom'] as const).map(choice =>
+            <button className="mh-choice" key={choice} aria-pressed={choice === plan}
+              onClick={() => {
+                if (choice === '1 min') {
+                  void store.cancelSession().then(() => {
+                    useSessionStore.setState({ context, standaloneScenario: selected, overlay: 'coach' });
+                  });
+                } else useSessionStore.setState({ plan: choice as Plan });
+              }}>{choice}</button>
+          )}
         </div>
-      )}
-
-      <div className="flex items-center justify-between pt-2">
-        <button
-          type="button"
-          onClick={() => void goBack()}
-          className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700/70 px-4 py-2.5 text-sm font-medium text-slate-300 transition hover:bg-slate-800/60 hover:text-white"
-        >
-          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-          Back
-        </button>
-
-        <button
-          type="button"
-          onClick={proceedToConsent}
-          className="inline-flex items-center gap-2 rounded-xl bg-accent-pear px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-accent-pear-soft hover:text-slate-950"
-        >
-          Continue
-          <ArrowRight className="h-4 w-4" aria-hidden="true" />
-        </button>
-      </div>
-    </div>
-  );
-};
+      </fieldset>
+      <p className="text-xs text-slate-300">One minute opens a practice question. Camera setup, reflection and optional rounds can add time.</p>
+      <button className="welcome-primary" disabled={planningPreview && store.cameraBusy} onClick={begin}>Start reset</button>
+    </section>}
+    <button className="mh-choice inline-flex items-center gap-2" onClick={back}><ArrowLeft size={16} /> Back</button>
+  </div>;
+}

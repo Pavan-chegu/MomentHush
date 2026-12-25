@@ -1,3 +1,5 @@
+import { Companion } from '@/components/Companion';
+import { Garden } from '@/features/breathing/Garden';
 import React from 'react';
 import {
   Bookmark,
@@ -20,9 +22,11 @@ import {
   READINESS_LABELS,
 } from '@/utils/constants';
 import { downloadTextFile, formatSessionSummaryMarkdown } from '@/utils/export';
-import { CLARITY_LABELS } from '@/utils/warmup-prompts';
+import { CLARITY_LABELS, SCENARIO_PRACTICE } from '@/utils/warmup-prompts';
 
 export const SessionSummaryScreen: React.FC = () => {
+  const gardenMs = useSessionStore(s => s.gardenMs);
+  const context = useSessionStore(s => s.context);
   const currentSession = useSessionStore((s) => s.currentSession);
   const sessionSavedFlag = useSessionStore((s) => s.sessionSavedFlag);
   const saveCurrentSession = useSessionStore((s) => s.saveCurrentSession);
@@ -208,6 +212,9 @@ export const SessionSummaryScreen: React.FC = () => {
         </div>
       </div>
 
+      <Garden milliseconds={gardenMs} timed={isTimerOnly} />
+      <Companion pose="studying">{context.goal ? `Ready to practice? Your focus is ${context.goal.toLowerCase()}.` : 'Ready to rehearse your next step?'}</Companion>
+
       {/* Optional spoken warm-up (strictly separate, camera/mic off) */}
       <div className="glass-card flex flex-wrap items-center justify-between gap-4 rounded-2xl p-5">
         <div className="flex items-start gap-3">
@@ -218,7 +225,7 @@ export const SessionSummaryScreen: React.FC = () => {
             <h3 className="text-sm font-semibold text-white">
               {currentSession.warmUp
                 ? 'Optional warm-up completed'
-                : 'Optional 1-question spoken warm-up'}
+                : 'Put your preparation into practice'}
             </h3>
             {currentSession.warmUp ? (
               <p className="mt-1 text-xs text-slate-300">
@@ -230,19 +237,19 @@ export const SessionSummaryScreen: React.FC = () => {
               </p>
             ) : (
               <p className="mt-1 text-xs text-slate-400">
-                Practice one opening answer out loud with a countdown timer. No mic,
-                camera, or AI recording.
+                Camera off. Take 60 seconds to rehearse out loud.
               </p>
             )}
           </div>
         </div>
 
         <button
+          id="practice-from-summary"
           type="button"
-          onClick={() => setOverlay('warmup')}
+          onClick={() => setOverlay('coach')}
           className="rounded-xl border border-accent-pear/45 bg-accent-pear/15 px-4 py-2 text-xs font-semibold text-accent-pear-soft transition hover:bg-accent-pear hover:text-white"
         >
-          {currentSession.warmUp ? 'Practice another prompt' : 'Start warm-up'}
+          {currentSession.scenario === 'EXAM' && context.track === 'Written exam' ? 'Plan my first answer' : SCENARIO_PRACTICE[currentSession.scenario].action}
         </button>
       </div>
 
@@ -251,7 +258,7 @@ export const SessionSummaryScreen: React.FC = () => {
         <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-accent-moss-soft" aria-hidden="true" />
         <span>
           MomentHush describes observed changes only. It does not infer confidence,
-          anxiety, emotional state, or interview readiness from physiological signals.
+          anxiety, emotional state, or readiness from physiological signals.
           Unavailable values are shown as <strong className="text-slate-300">—</strong>{' '}
           rather than substituted.
         </span>

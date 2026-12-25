@@ -1,9 +1,12 @@
+import { Companion } from '@/components/Companion';
+import { getScenarioDefinition } from '@/utils/constants';
 import React from 'react';
 import { ArrowRight, CameraOff } from 'lucide-react';
 import { ReadinessScale } from '@/components/ReadinessScale';
 import { useSessionStore } from '@/store/session-store';
 
 export const PostSelfAssessmentScreen: React.FC = () => {
+  const goal = useSessionStore(s => s.context.goal);
   const currentSession = useSessionStore((s) => s.currentSession);
   const setSelfAssessmentAfter = useSessionStore((s) => s.setSelfAssessmentAfter);
   const finishSummaryAndComplete = useSessionStore((s) => s.finishSummaryAndComplete);
@@ -12,14 +15,13 @@ export const PostSelfAssessmentScreen: React.FC = () => {
     <div className="mx-auto max-w-3xl space-y-6">
       <div>
         <span className="text-xs font-medium uppercase tracking-wider text-accent-moss-soft">
-          Personal reflection
+          {currentSession ? getScenarioDefinition(currentSession.scenario).label : 'Personal reflection'}
         </span>
         <h2 className="mt-1 text-2xl font-semibold tracking-tight text-white">
           One quick check-in before your summary
         </h2>
         <p className="mt-1.5 text-sm text-slate-400">
-          Your camera has been turned off automatically. Record how prepared you feel in
-          your own words.
+          Choose how prepared you feel now.
         </p>
       </div>
 
@@ -30,6 +32,7 @@ export const PostSelfAssessmentScreen: React.FC = () => {
         </div>
       )}
 
+      <Companion pose="resting">{goal ? `Think about your goal of ${goal.toLowerCase()}.` : "Take a moment to check in before you move on."}</Companion>
       <div className="glass-card rounded-2xl p-6">
         <ReadinessScale
           value={currentSession?.selfAssessmentAfter}

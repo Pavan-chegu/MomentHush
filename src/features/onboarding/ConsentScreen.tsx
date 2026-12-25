@@ -1,3 +1,4 @@
+import { Companion } from '@/components/Companion';
 import React, { useState } from 'react';
 import {
   ArrowLeft,
@@ -14,10 +15,12 @@ import { getScenarioDefinition } from '@/utils/constants';
 
 export const ConsentScreen: React.FC = () => {
   const currentSession = useSessionStore((s) => s.currentSession);
+  const isPreview = useSessionStore((s) => s.breathPreview !== 'off');
   const sdkConfig = useSessionStore((s) => s.sdkConfig);
   const isElectronBridgeAvailable = useSessionStore((s) => s.isElectronBridgeAvailable);
   const grantConsentAndStartCamera = useSessionStore((s) => s.grantConsentAndStartCamera);
   const continueWithoutCamera = useSessionStore((s) => s.continueWithoutCamera);
+  const practiceWithoutCamera = useSessionStore((s) => s.practiceWithoutCamera);
   const goBack = useSessionStore((s) => s.goBack);
 
   const [acknowledged, setAcknowledged] = useState(false);
@@ -28,14 +31,17 @@ export const ConsentScreen: React.FC = () => {
     <div className="mx-auto max-w-3xl space-y-6">
       <div>
         <span className="text-xs font-medium uppercase tracking-wider text-accent-moss-soft">
-          {scenario.label} · Explicit Consent
+          {isPreview ? 'Breath Mirror preview' : scenario.label} · Explicit Consent
         </span>
-        <h2 className="mt-1 text-2xl font-semibold tracking-tight text-white">
+        <h2 tabIndex={-1} className="mt-1 text-2xl font-semibold tracking-tight text-white">
           Camera consent &amp; data handling
         </h2>
-        <p className="mt-1.5 text-sm text-slate-300">{scenario.introMessage}</p>
+        <p className="mt-1.5 text-sm text-slate-300">
+          {isPreview ? 'Try up to 60 seconds with Tuckfern. The camera stops when the preview ends unless you start a full reset.' : scenario.introMessage}
+        </p>
       </div>
 
+      <Companion>You decide whether to use the camera.</Companion>
       <div className="glass-card space-y-4 rounded-2xl p-5">
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-1.5">
@@ -123,7 +129,9 @@ export const ConsentScreen: React.FC = () => {
         </span>
         <span className="text-xs leading-relaxed text-slate-200">
           I understand how MomentHush uses my camera and the Presage SmartSpectra SDK, and
-          I give explicit consent to activate my camera for this preparation session.
+          I give explicit consent to activate my camera for {isPreview
+            ? 'this preview and the full reset if I choose to start one'
+            : 'this preparation session'}.
         </span>
       </label>
 
@@ -155,6 +163,12 @@ export const ConsentScreen: React.FC = () => {
         </button>
 
         <div className="flex flex-wrap items-center gap-2.5">
+          {isPreview && (
+            <button type="button" onClick={() => void practiceWithoutCamera()}
+              className="rounded-xl border border-slate-700 px-4 py-2.5 text-sm font-medium text-slate-200">
+              Practice without a camera
+            </button>
+          )}
           <button
             type="button"
             onClick={() => void continueWithoutCamera()}
@@ -166,12 +180,12 @@ export const ConsentScreen: React.FC = () => {
 
           <button
             type="button"
-            disabled={!acknowledged}
+            disabled={!acknowledged || (isPreview && (!isElectronBridgeAvailable || !sdkConfig.hasApiKey))}
             onClick={() => void grantConsentAndStartCamera()}
             className="inline-flex items-center gap-2 rounded-xl bg-accent-pear px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-accent-pear-soft hover:text-slate-950 disabled:cursor-not-allowed disabled:opacity-45"
           >
             <Camera className="h-4 w-4" aria-hidden="true" />
-            Allow camera and continue
+            {isPreview ? 'Allow camera and try preview' : 'Allow camera and continue'}
           </button>
         </div>
       </div>

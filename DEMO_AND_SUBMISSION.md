@@ -60,20 +60,22 @@ MomentHush is built with privacy-by-design:
 
 ### Demo Video Script (2–3 minutes, PRD §17)
 
-1. Open with ten seconds of Tuckfern moving in Breath Mirror. Show the guide and mirror together while breathing naturally. Camera setup can preview the same interaction before a full run.
+1. Open with ten seconds of Tuckfern moving in Breath Mirror. Use **Try Breath Mirror** on the welcome screen to get to the live preview before a full session.
 2. Briefly leave the frame, show **Tracking paused**, then return and show recovery. Keep this sequence uninterrupted.
-3. Cut to the beginning of that session. Choose **Job interview**, show the consent and timer-only choices, and allow the camera. Show real pulse and breathing readings in the baseline. Label edits through waiting periods.
+3. Cut to the beginning. Show the explicit camera consent and camera-free choices, then allow the preview. Choose **Start a full reset** during the live preview, select a technical interview, and add an optional role. Show real pulse and breathing readings in the baseline. Label edits through waiting periods.
 4. Show the recheck ending and the camera switching off. Record how prepared you feel, then show the paired measurements and the separate self-assessment. Leave missing readings visible where applicable.
-5. Close with the repo and reproduction instructions.
+5. From the summary choose **Rehearse my opening**. Show the question and start the 60-second timer with the camera and microphone off. Finish the answer, choose a follow-up, and fill in one field on My Moment Card. Show that the card can be copied and downloaded separately. Close with the repo and reproduction instructions.
 
 ---
 
 ### Final Validation Checklist (Before Submitting)
+- [ ] On the demo webcam and a second laptop, allow camera access, select **Low load**, and keep camera setup open. Log the laptop, webcam, and observed preview FPS from the frame-rate check. For each device, wait for **Tracking**, leave frame until **Tracking paused**, and return until **Tracking** resumes. Both devices must pass before release.
 - [ ] Run full live camera session on target machine and verify real pulse, breathing rate, waveform, and (with 60s window) optional HRV.
 - [ ] Verify no terminal SDK error occurs (if one does, check the **Live SDK diagnostics** drawer or `[MomentHush SDK] error` line).
 - [ ] Test edge cases (PRD §14.2): dim light, backlit, face out of frame, excessive motion, camera denied → timer-only mode.
 - [ ] Confirm `.env` is NOT committed to git (`git status` should never show `.env`).
 - [ ] Record demo video and publish public repo.
+- [ ] Ask three people to try the preview and one rehearsal. Afterward ask, “What makes Tuckfern move?” and “What did you rehearse?” Note where they hesitate or need help.
 - [ ] Post submission with `#presagechallenge` before **December 27, 2026 at 11:59 PM PST**.
 
 ### Mascot artwork provenance
@@ -81,3 +83,27 @@ MomentHush is built with privacy-by-design:
 Tuckfern was created with the built-in ImageGen tool. The project asset is [tuckfern.png](src/assets/tuckfern.png).
 
 > Use case: illustration-story. Create one original mascot cutout for the MomentHush desktop app. A tiny, calm moss grub with exactly three soft rounded oat-colored body segments, a deep moss-green head with two simple dot eyes, and a single lime sprout near the tail. Low horizontal profile, softly curled upward at the head, head facing left in a three-quarter view. Small blush-colored cheek marks and a friendly quiet expression. Editorial felt-and-paper collage with tactile matte surfaces, dark pine contours, warm cream and acid pear, recognizable at 64px. Center the entire isolated character in a landscape composition with generous transparent margins. Transparent alpha. No backdrop, ground shadows, lettering, marks, props, extra characters, robotics, or references to existing mascots.
+
+### Live signal and local rehearsal
+
+The Breath Mirror draws real SmartSpectra trace samples. When tracking is valid, Tuckfern and the surrounding leaves respond to relative breathing motion. During the exercise, each ten seconds of valid tracking adds a leaf. In timer-only mode, the garden uses elapsed practice time and is labeled accordingly.
+
+Scenario choices and an optional topic select locally curated questions. An opening can be followed by a follow-up and a challenge. Personal context, practice drafts, and Moment Card text stay in memory. The user can explicitly copy or download the card. Its contents are separate from saved measurement summaries.
+
+```mermaid
+flowchart LR
+  Camera --> SDK[SmartSpectra]
+  SDK --> Trace[Validated breathing trace]
+  Trace --> Mirror[Tuckfern and live waveform]
+  Trace --> Garden[Tracked time in Breath Garden]
+  Context[User-selected scenario and topic] --> Rehearsal[Local rehearsal]
+  Rehearsal --> Card[Editable Moment Card]
+```
+
+Synthetic traces are used in automated verification. For the submission video, record the live tracking sequence from a real webcam and label any edited waiting periods.
+### Companion artwork
+
+The [Tuckfern pose sheet](src/assets/companion.png) was created with the built-in image generation tool using the original mascot as a reference. The prompt requested a transparent four-panel sprite sheet with curious, sleeping, studying, and celebrating poses while preserving Tuckfern’s green face, cream body, moss cap, and yellow sprout.
+Asset prompt
+
+> Create a transparent 2 by 2 sprite sheet of the reference Tuckfern felt caterpillar. Preserve exact green face, cream three body segments, moss cap and yellow sprout. Four equal quadrants, each fully isolated centered inside its quadrant with clear padding, no labels or borders. Top left curious tilted head, top right sleeping with closed eyes, bottom left studying a tiny open book, bottom right celebrating with smiling closed eyes and three gold sparkles. Landscape canvas. Transparent background.
